@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>طوبيسي - الرباط سلا تمارة</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0284c7">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
 
@@ -42,7 +44,6 @@
 
         <div class="stops-strip" id="stopsList"></div>
 
-        <!-- أزرار الحالة السريعة بضغطة واحدة -->
         <div class="crowd-bar">
             <button class="crowd-btn green" data-crowd="🟢 الطوبيس خاوي وكاينين بلايص">🟢 خاوي</button>
             <button class="crowd-btn yellow" data-crowd="🟡 الازدحام متوسط">🟡 متوسط</button>
@@ -77,19 +78,31 @@
         </div>
     </div>
 
-    <!-- نافذة المساعدة والمفقودات -->
+    <!-- نافذة مساعدة الناس والمفقودات المتطورة -->
     <div class="modal" id="helpModal">
         <div class="modal-card">
-            <h2>🤝 مساعدة الركاب والمفقودات</h2>
-            <input type="text" id="helpLineInput" placeholder="رقم الخط (مثلاً: 6 أو 306)">
-            <textarea id="helpMsgInput" rows="3" placeholder="كتب رسالتك هنا (شي حاجة نسيتيها فـ الطوبيس أو سؤال)..."></textarea>
-            <button class="btn-main" id="btnPublishHelp" style="width:100%">نشر التنبيه للجميع 📢</button>
+            <h2>🤝 ركن التضامن ومساعدة الركاب</h2>
+            <div class="quick-help-grid">
+                <button class="q-help-btn" data-prefix="🎒 مفقودات: ">🎒 نسيت أمانة</button>
+                <button class="q-help-btn" data-prefix="❓ سؤال طريق: ">❓ سؤال طريق</button>
+                <button class="q-help-btn" data-prefix="🚨 عطل طوبيس: ">🚨 طوبيس عطلان</button>
+                <button class="q-help-btn" data-prefix="♿ أولوية/مساعدة: ">♿ طلب مساعدة</button>
+            </div>
+            <input type="text" id="helpLineInput" placeholder="رقم الخط (مثلاً: 6 أو 306 أو 21)">
+            <textarea id="helpMsgInput" rows="2" placeholder="كتب التفاصيل هنا (مثلاً: نسيت ساك كحل فـ خط 6...)"></textarea>
+            <button class="btn-main" id="btnPublishHelp" style="width:100%; margin-bottom:10px;">نشر النداء للجميع 📢</button>
+            <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:6px;">📋 آخر نداءات الركاب:</div>
+            <div class="help-feed" id="helpFeed"></div>
             <button class="close-modal">إغلاق</button>
         </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=7"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        } 
+    </script>
 </body>
 </html>
-  
