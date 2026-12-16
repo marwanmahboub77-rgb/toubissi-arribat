@@ -1,8 +1,40 @@
+// 1. إعدادات الربط الحي مع Firebase Realtime Database
+const firebaseConfig = {
+    apiKey: "AIzaSyBglh4HhLKI2Xg0tfo5YaTdEDk8EWLXFtQ",
+    authDomain: "toubisiarribat.firebaseapp.com",
+    databaseURL: "https://toubisiarribat-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "toubisiarribat",
+    storageBucket: "toubisiarribat.firebasestorage.app",
+    messagingSenderId: "792865038236",
+    appId: "1:792865038236:web:7f5690345f08b068ec3259",
+    measurementId: "G-WLJE99248D"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// معرف فريد لكل مستخدم لحساب النقاط وتتبع البث الحي
+let myUserId = localStorage.getItem('toubissi_uid');
+if (!myUserId) {
+    myUserId = 'user_' + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem('toubissi_uid', myUserId);
+}
+
+let userPoints = parseInt(localStorage.getItem('toubissi_points') || '0');
+function addPoints(pts) {
+    userPoints += pts;
+    localStorage.setItem('toubissi_points', userPoints);
+    document.getElementById('userPoints').innerText = `🏅 ${userPoints}`;
+}
+document.getElementById('userPoints').innerText = `🏅 ${userPoints}`;
+
+// 2. إعداد الخريطة
 const map = L.map('map', { zoomControl: false }).setView([34.0050, -6.8350], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap'
 }).addTo(map);
 
+// 3. قاعدة بيانات خطوط ألزا الرباط - سلا - تمارة
 const allAlsaLines = {
     '1': { title: 'باب شالة ⇄ بوقنادل', price: '6,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'بوقنادل', c: [34.1250, -6.7380] }] },
     '2': { title: 'باب شالة ⇄ القرية سلا', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'تابريكت', c: [34.0580, -6.7920] }, { n: 'القرية', c: [34.0550, -6.7680] }] },
@@ -48,14 +80,24 @@ let isReversed = false;
 let favorites = JSON.parse(localStorage.getItem('toubissi_favs') || '[]');
 let routeLine = null;
 let busMarker = null;
+let liveBusMarkers = {};
 let stopMarkers = [];
 let userMarker = null;
 let roadPath = [];
 let sharing = false;
+let watchId = null;
+let hasRealLiveBus = false;
+let currentAlertRef = null;
+let currentLiveRef = null;
 
 const busIcon = L.divIcon({
     html: '<div style="background:#0284c7;color:white;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.4);">🚌</div>',
     className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+});
+
+const liveBusIcon = L.divIcon({
+    html: '<div style="background:#dc2626;color:white;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;border:3px solid #fef08a;box-shadow:0 0 15px rgba(220,38,38,0.85);">🚌</div>',
+    className: '', iconSize: [40, 40], iconAnchor: [20, 20]
 });
 
 const stopIcon = L.divIcon({
@@ -75,7 +117,8 @@ function renderLineButtons(filterText = '') {
 
     sortedKeys.forEach(code => {
         const line = allAlsaLines[code];
-        if (!q || code.toLowerCase().includes(q) || line.title.toLowerCase().includes(q)) {
+        const stopsText = line.stops.map(s => s.n).join(' ').toLowerCase();
+        if (!q || code.toLowerCase().includes(q) || line.title.toLowerCase().includes(q) || stopsText.includes(q)) {
             const isFav = favorites.includes(code);
             const btn = document.createElement('button');
             btn.className = 'line-btn' + (code === activeLine ? ' active' : '') + (isFav ? ' fav-line' : '');
@@ -109,13 +152,78 @@ async function drawRealRoadRoute(stops) {
     if (routeLine) map.removeLayer(routeLine);
     routeLine = L.polyline(roadPath, { color: '#0284c7', weight: 5, opacity: 0.9 }).addTo(map);
     map.fitBounds(routeLine.getBounds(), { padding: [45, 45] });
-    if (busMarker) busMarker.setLatLng(roadPath[0]);
+    if (busMarker && !hasRealLiveBus) busMarker.setLatLng(roadPath[0]);
+}
+
+// 4. الاستماع الحي للتبليغات ومواقع الطوبيسات في Firebase
+function subscribeToLineFirebase(code) {
+    if (currentAlertRef) currentAlertRef.off();
+    if (currentLiveRef) currentLiveRef.off();
+
+    // مسح علامات البث الحي السابقة
+    Object.values(liveBusMarkers).forEach(m => map.removeLayer(m));
+    liveBusMarkers = {};
+    hasRealLiveBus = false;
+
+    // أ) الاستماع لتبليغات الازدحام والمراقبين
+    currentAlertRef = db.ref(`lines/${code}/alert`);
+    currentAlertRef.on('value', (snap) => {
+        const data = snap.val();
+        if (data && (Date.now() - data.ts < 45 * 60 * 1000)) { // صالح لـ 45 دقيقة
+            const minsAgo = Math.max(1, Math.round((Date.now() - data.ts) / 60000));
+            document.getElementById('alertText').innerText = `📣 تبليغ مباشر (منذ ${minsAgo} دق): ${data.msg}`;
+        }
+    });
+
+    // ب) الاستماع لمواقع الركاب اللي كيبثو لايف فـ هاد الخط
+    currentLiveRef = db.ref(`lines/${code}/live_buses`);
+    currentLiveRef.on('value', (snap) => {
+        const buses = snap.val() || {};
+        const now = Date.now();
+        let activeCount = 0;
+
+        // حذف العلامات القديمة
+        Object.keys(liveBusMarkers).forEach(uid => {
+            if (!buses[uid] || now - buses[uid].ts > 10 * 60 * 1000) {
+                map.removeLayer(liveBusMarkers[uid]);
+                delete liveBusMarkers[uid];
+            }
+        });
+
+        Object.keys(buses).forEach(uid => {
+            const b = buses[uid];
+            if (now - b.ts <= 10 * 60 * 1000) { // البث صالح لـ 10 دقائق من آخر تحديث
+                activeCount++;
+                if (liveBusMarkers[uid]) {
+                    liveBusMarkers[uid].setLatLng([b.lat, b.lng]);
+                } else {
+                    liveBusMarkers[uid] = L.marker([b.lat, b.lng], { icon: liveBusIcon })
+                        .addTo(map)
+                        .bindPopup(`<b>🔴 بث مباشر حقيقي!</b><br>طوبيس خط ${code} (من راكب داخل الحافلة)`);
+                }
+            }
+        });
+
+        const etaEl = document.getElementById('etaVal');
+        if (activeCount > 0) {
+            hasRealLiveBus = true;
+            if (busMarker) map.removeLayer(busMarker);
+            etaEl.innerText = `🔴 LIVE (${activeCount})`;
+            etaEl.classList.add('live-active');
+        } else {
+            hasRealLiveBus = false;
+            etaEl.classList.remove('live-active');
+            etaEl.innerText = `${Math.floor(Math.random() * 5) + 2} دق`;
+            if (busMarker && !map.hasLayer(busMarker)) busMarker.addTo(map);
+        }
+    });
 }
 
 function selectLine(code) {
     if (!allAlsaLines[code]) code = '6';
     activeLine = code;
     document.querySelectorAll('.line-btn').forEach(b => b.classList.toggle('active', b.dataset.line === code));
+    document.querySelectorAll('.crowd-btn').forEach(b => b.classList.remove('selected'));
 
     const info = allAlsaLines[code];
     const currentStops = isReversed ? [...info.stops].reverse() : info.stops;
@@ -141,6 +249,7 @@ function selectLine(code) {
     busMarker = L.marker(currentStops[0].c, { icon: busIcon }).addTo(map);
     step = 0;
     drawRealRoadRoute(currentStops);
+    subscribeToLineFirebase(code);
 }
 
 // زر المفضلة
@@ -155,27 +264,36 @@ document.getElementById('btnFav').addEventListener('click', () => {
     renderLineButtons(document.getElementById('lineSearch').value);
 });
 
-// زر عكس الاتجاه (ذهاب / إياب)
+// زر عكس الاتجاه
 document.getElementById('btnReverse').addEventListener('click', () => {
     isReversed = !isReversed;
     selectLine(activeLine);
 });
 
+// محاكاة الحركة فقط فاش ما كيكون حتى بث حي حقيقي
 let step = 0;
 setInterval(() => {
-    if (sharing || roadPath.length < 2) return;
+    if (sharing || hasRealLiveBus || roadPath.length < 2) return;
     step = (step + 1) % roadPath.length;
     if (busMarker) busMarker.setLatLng(roadPath[step]);
-}, 400);
+}, 450);
 
+// إرسال تبليغ الازدحام / المراقب لـ Firebase للجميع
 document.querySelectorAll('.crowd-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.crowd-btn').forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
-        document.getElementById('alertText').innerText = `📣 تبليغ راكب فـ خط ${activeLine}: ${btn.dataset.crowd}`;
+        const msg = btn.dataset.crowd;
+        db.ref(`lines/${activeLine}/alert`).set({
+            msg: msg,
+            ts: Date.now(),
+            uid: myUserId
+        });
+        addPoints(5);
     });
 });
 
+// أقرب محطة ليا
 document.getElementById('btnNearMe').addEventListener('click', () => {
     navigator.geolocation.getCurrentPosition(pos => {
         const uLat = pos.coords.latitude, uLng = pos.coords.longitude;
@@ -200,11 +318,13 @@ document.getElementById('btnNearMe').addEventListener('click', () => {
     }, () => alert('عافاك فعل GPS فالتليفون باش نلقاو أقرب محطة ليك!'));
 });
 
+// مشاركة واتساب
 document.getElementById('btnWhatsapp').addEventListener('click', () => {
     const text = `السلام، أنا راكب دابا فـ طوبيس ألزا خط ${activeLine} (${allAlsaLines[activeLine].title}). تبعني مباشرة من تطبيق طوبيسي: ${window.location.href}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
 });
 
+// النوافذ + مخطط الرحلات الذكي
 document.getElementById('btnGuide').addEventListener('click', () => document.getElementById('guideModal').style.display = 'flex');
 document.getElementById('btnOpenHelp').addEventListener('click', () => document.getElementById('helpModal').style.display = 'flex');
 document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', () => document.querySelectorAll('.modal').forEach(m => m.style.display = 'none')));
@@ -214,34 +334,126 @@ document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click'
     selectLine(b.dataset.goto);
 }));
 
+document.getElementById('btnPlanTrip').addEventListener('click', () => {
+    const fromQ = document.getElementById('fromInput').value.trim().toLowerCase();
+    const toQ = document.getElementById('toInput').value.trim().toLowerCase();
+    const resBox = document.getElementById('plannerResult');
+    if (!fromQ || !toQ) {
+        resBox.style.display = 'block';
+        resBox.innerText = '⚠️ كتب نقطة الانطلاق والوجهة بجوج باش نقلبو ليك.';
+        return;
+    }
+
+    let directMatches = [];
+    Object.keys(allAlsaLines).forEach(code => {
+        const line = allAlsaLines[code];
+        const fullText = (line.title + ' ' + line.stops.map(s => s.n).join(' ')).toLowerCase();
+        if (fullText.includes(fromQ) && fullText.includes(toQ)) {
+            directMatches.push({ code, title: line.title, price: line.price });
+        }
+    });
+
+    resBox.style.display = 'block';
+    if (directMatches.length > 0) {
+        const best = directMatches[0];
+        resBox.innerHTML = `✅ كاين خط مباشر! شد <b>الخط ${best.code}</b> (${best.title}) — الثمن: ${best.price} دراهم.<br><button onclick="document.getElementById('guideModal').style.display='none'; selectLine('${best.code}')" style="margin-top:5px;background:#16a34a;color:white;border:none;padding:5px 10px;border-radius:7px;font-weight:bold;cursor:pointer;">عرض المسار على الخريطة 🗺️</button>`;
+    } else {
+        resBox.innerHTML = `🔄 ما كاينش خط مباشر واحد، ولكن تقدر توصل عبر نقطة الربط الرئيسية <b>(باب الأحد / باب شالة / تمارة)</b>: شد طوبيس لـ باب الأحد ومن تما بدل الخط للوجهة ديالك.`;
+    }
+});
+
+// 5. ركن التضامن والمفقودات الحي (Firebase Feed)
+document.querySelectorAll('.q-help-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const input = document.getElementById('helpMsgInput');
+        input.value = btn.dataset.prefix + input.value;
+        input.focus();
+    });
+});
+
 document.getElementById('btnPublishHelp').addEventListener('click', () => {
     const line = document.getElementById('helpLineInput').value.trim() || activeLine;
     const msg = document.getElementById('helpMsgInput').value.trim();
-    if (msg) {
-        document.getElementById('alertText').innerText = `🆘 نداء (خط ${line}): ${msg}`;
-        document.getElementById('helpMsgInput').value = '';
-    }
-    document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    if (!msg) return;
+
+    db.ref('help_feed').push({
+        line: line,
+        msg: msg,
+        ts: Date.now()
+    });
+    addPoints(10);
+    document.getElementById('helpMsgInput').value = '';
+    document.getElementById('alertText').innerText = `🆘 نداء (خط ${line}): ${msg}`;
 });
 
+db.ref('help_feed').limitToLast(15).on('value', (snap) => {
+    const feedEl = document.getElementById('helpFeed');
+    const items = [];
+    snap.forEach(child => { items.push(child.val()); });
+    items.reverse();
+
+    if (items.length === 0) {
+        feedEl.innerHTML = '<div style="font-size:11px;color:#64748b;">ما كاين حتى نداء حالياً. كون أول مساهم!</div>';
+        return;
+    }
+
+    feedEl.innerHTML = items.map(item => {
+        const mins = Math.max(1, Math.round((Date.now() - item.ts) / 60000));
+        const timeStr = mins < 60 ? `منذ ${mins} دق` : `منذ ${Math.round(mins / 60)} س`;
+        return `<div class="help-card">
+            <div class="help-card-header"><span>🚌 خط ${item.line}</span><span>${timeStr}</span></div>
+            <div>${item.msg}</div>
+        </div>`;
+    }).join('');
+});
+
+// 6. البث المباشر لموقع الطوبيس (GPS Live Stream إلى Firebase)
 document.getElementById('shareBtn').addEventListener('click', function() {
     if (!sharing) {
-        navigator.geolocation.getCurrentPosition(pos => {
-            sharing = true;
-            this.classList.add('active-share');
-            this.innerText = '⏹ إيقاف البث المباشر (راكب دابا)';
-            map.setView([pos.coords.latitude, pos.coords.longitude], 15);
-            if (busMarker) busMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
-            document.getElementById('alertText').innerText = `🔴 بث حي ومباشر من راكب داخل طوبيس ${activeLine} الآن!`;
-        }, () => alert('عافاك فعل GPS فالتليفون'));
+        if (!navigator.geolocation) return alert('المتصفح ديالك ما كيدعمش GPS');
+        sharing = true;
+        const sharedLine = activeLine;
+        this.classList.add('active-share');
+        this.innerText = '⏹ إيقاف البث المباشر (راكب دابا)';
+        addPoints(15);
+
+        watchId = navigator.geolocation.watchPosition(pos => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            db.ref(`lines/${sharedLine}/live_buses/${myUserId}`).set({
+                lat: lat,
+                lng: lng,
+                ts: Date.now()
+            });
+            map.setView([lat, lng], 15);
+        }, () => {
+            alert('عافاك فعل GPS فالتليفون باش تقدر تبث موقع الطوبيس!');
+            sharing = false;
+            this.classList.remove('active-share');
+            this.innerText = '📍 أنا راكب دابا (بث موقع الطوبيس)';
+        }, { enableHighAccuracy: true, maximumAge: 5000 });
     } else {
         sharing = false;
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        db.ref(`lines/${activeLine}/live_buses/${myUserId}`).remove();
         this.classList.remove('active-share');
         this.innerText = '📍 أنا راكب دابا (بث موقع الطوبيس)';
         selectLine(activeLine);
     }
 });
 
+// 7. الوضع الليلي (Dark Mode)
+const darkBtn = document.getElementById('btnDarkMode');
+if (localStorage.getItem('toubissi_dark') === '1') {
+    document.body.classList.add('dark');
+    darkBtn.innerText = '☀️';
+}
+darkBtn.addEventListener('click', () => {
+    document.body.classList.toggle('dark');
+    const isDark = document.body.classList.contains('dark');
+    localStorage.setItem('toubissi_dark', isDark ? '1' : '0');
+    darkBtn.innerText = isDark ? '☀️' : '🌙';
+});
+
 renderLineButtons();
 selectLine('6');
-           
