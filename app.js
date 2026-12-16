@@ -13,74 +13,342 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
-// معرف فريد لكل مستخدم لحساب النقاط وتتبع البث الحي
 let myUserId = localStorage.getItem('toubissi_uid');
 if (!myUserId) {
     myUserId = 'user_' + Math.random().toString(36).substring(2, 10);
     localStorage.setItem('toubissi_uid', myUserId);
 }
 
+// نظام النقاط والرتب (Gamification)
 let userPoints = parseInt(localStorage.getItem('toubissi_points') || '0');
+function updateRankBadge() {
+    let icon = '🚶';
+    let title = 'راكب جديد';
+    if (userPoints >= 200) { icon = '👑'; title = 'قبطان الخط'; }
+    else if (userPoints >= 50) { icon = '🚌'; title = 'مساهم نشيط'; }
+    const badge = document.getElementById('userRankBadge');
+    badge.innerText = `${icon} ${userPoints}`;
+    badge.title = `${title} (${userPoints} نقطة)`;
+}
 function addPoints(pts) {
     userPoints += pts;
     localStorage.setItem('toubissi_points', userPoints);
-    document.getElementById('userPoints').innerText = `🏅 ${userPoints}`;
+    updateRankBadge();
 }
-document.getElementById('userPoints').innerText = `🏅 ${userPoints}`;
+updateRankBadge();
 
 // 2. إعداد الخريطة
-const map = L.map('map', { zoomControl: false }).setView([34.0050, -6.8350], 12);
+const map = L.map('map', { zoomControl: false }).setView([33.9650, -6.8650], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap'
 }).addTo(map);
 
-// 3. قاعدة بيانات خطوط ألزا الرباط - سلا - تمارة
+// 3. قاعدة بيانات الخطوط بالمسارات والمحطات الحقيقية (الرباط - سلا - تمارة - تامسنا + الطرامواي)
 const allAlsaLines = {
-    '1': { title: 'باب شالة ⇄ بوقنادل', price: '6,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'بوقنادل', c: [34.1250, -6.7380] }] },
-    '2': { title: 'باب شالة ⇄ القرية سلا', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'تابريكت', c: [34.0580, -6.7920] }, { n: 'القرية', c: [34.0550, -6.7680] }] },
-    '3': { title: 'باب شالة ⇄ سيدي الطيبي', price: '6,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'العيايدة', c: [34.0690, -6.8010] }, { n: 'سيدي الطيبي', c: [34.1150, -6.7350] }] },
-    '4': { title: 'باب شالة ⇄ حي الأندلس', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'حي الأندلس', c: [34.0520, -6.7980] }] },
-    '5': { title: 'باب شالة ⇄ سيدي الضاوي', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'بطانة', c: [34.0460, -6.8050] }, { n: 'سيدي الضاوي', c: [34.0610, -6.7850] }] },
-    '6': { title: 'باب الأحد ⇄ سوق الجملة تمارة', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'أكدال', c: [33.9980, -6.8510] }, { n: 'سوق الجملة تمارة', c: [33.9280, -6.9150] }] },
-    '7': { title: 'باب الأحد ⇄ سوق الجملة تمارة (النخيل)', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'حي الرياض', c: [33.9610, -6.8680] }, { n: 'سوق الجملة تمارة', c: [33.9280, -6.9150] }] },
-    '8': { title: 'باب الأحد ⇄ عين عودة', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'تمارة', c: [33.9267, -6.9122] }, { n: 'عين عودة', c: [33.8120, -6.7920] }] },
-    '9': { title: 'القرية سلا ⇄ أكدال', price: '5,5', stops: [{ n: 'القرية سلا', c: [34.0550, -6.7680] }, { n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'أكدال', c: [33.9980, -6.8510] }] },
-    '10': { title: 'سلا الجديدة ⇄ حسان', price: '5,5', stops: [{ n: 'سلا الجديدة', c: [34.0450, -6.7420] }, { n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'حسان', c: [34.0225, -6.8280] }] },
-    '21': { title: 'باب شالة ⇄ سلا الجديدة', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'حي السلام', c: [34.0510, -6.7850] }, { n: 'سلا الجديدة', c: [34.0450, -6.7420] }] },
-    '22': { title: 'باب شالة ⇄ بوقنادل', price: '6,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'العيايدة', c: [34.0690, -6.8010] }, { n: 'بوقنادل', c: [34.1250, -6.7380] }] },
-    '23': { title: 'باب شالة ⇄ سيدي الضاوي', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'تابريكت', c: [34.0580, -6.7920] }, { n: 'سيدي الضاوي', c: [34.0610, -6.7850] }] },
-    '24': { title: 'باب شالة ⇄ المعمورة', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'سلا الجديدة', c: [34.0450, -6.7420] }, { n: 'المعمورة', c: [34.0580, -6.7250] }] },
-    '24U': { title: 'باب شالة ⇄ جامعة محمد الخامس سلا', price: '5,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'جامعة محمد الخامس سلا', c: [34.0480, -6.7620] }] },
-    '25': { title: 'عبد المومن ⇄ بيت المستقبل', price: '5,5', stops: [{ n: 'عبد المومن', c: [34.0215, -6.8260] }, { n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'بيت المستقبل', c: [34.0540, -6.7480] }] },
-    '31': { title: 'باب الأحد ⇄ مرس الخير', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'تمارة', c: [33.9267, -6.9122] }, { n: 'مرس الخير', c: [33.8950, -6.8980] }] },
-    '32': { title: 'باب شالة ⇄ مدخل الهرهورة', price: '6,5', stops: [{ n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'أكدال', c: [33.9980, -6.8510] }, { n: 'مدخل الهرهورة', c: [33.9550, -6.8950] }] },
-    '33': { title: 'باب الأحد ⇄ شاطئ القصبة (الصخيرات)', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'الهرهورة', c: [33.9550, -6.8950] }, { n: 'شاطئ القصبة', c: [33.8680, -7.0420] }] },
-    '34': { title: 'سوق الجملة تمارة ⇄ الحي الجامعي', price: '6,5', stops: [{ n: 'سوق الجملة تمارة', c: [33.9280, -6.9150] }, { n: 'حي الرياض', c: [33.9610, -6.8680] }, { n: 'الحي الجامعي العرفان', c: [33.9840, -6.8620] }] },
-    '35': { title: 'باب الأحد ⇄ حي المغرب العربي (تمارة)', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'أكدال', c: [33.9980, -6.8510] }, { n: 'حي المغرب العربي', c: [33.9190, -6.9210] }] },
-    '36': { title: 'باب الأحد ⇄ المغرب العربي (عبر النخيل)', price: '6,5', stops: [{ n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'حي الرياض', c: [33.9610, -6.8680] }, { n: 'حي المغرب العربي', c: [33.9190, -6.9210] }] },
-    '37': { title: 'عين عتيق ⇄ اليوسفية', price: '6,5', stops: [{ n: 'عين عتيق', c: [33.8850, -6.9550] }, { n: 'تمارة', c: [33.9267, -6.9122] }, { n: 'اليوسفية', c: [33.9950, -6.8280] }] },
-    '101': { title: 'حي النهضة ⇄ حي الفتح', price: '5,5', stops: [{ n: 'حي النهضة', c: [33.9750, -6.8290] }, { n: 'أكدال', c: [33.9980, -6.8510] }, { n: 'حي الفتح', c: [33.9840, -6.8920] }] },
-    '102': { title: 'حي النهضة ⇄ ساحة إيطاليا', price: '5,5', stops: [{ n: 'حي النهضة', c: [33.9750, -6.8290] }, { n: 'اليوسفية', c: [33.9950, -6.8280] }, { n: 'ساحة إيطاليا', c: [34.0090, -6.8560] }] },
-    '104': { title: 'حي الفتح ⇄ اليوسفية', price: '5,5', stops: [{ n: 'حي الفتح', c: [33.9840, -6.8920] }, { n: 'القامرة', c: [33.9930, -6.8680] }, { n: 'اليوسفية', c: [33.9950, -6.8280] }] },
-    '106': { title: 'حي الفتح ⇄ عبد المومن', price: '5,5', stops: [{ n: 'حي الفتح', c: [33.9840, -6.8920] }, { n: 'العكاري', c: [34.0180, -6.8520] }, { n: 'عبد المومن', c: [34.0215, -6.8260] }] },
-    '107': { title: 'ساحة بئر أنزران ⇄ باب شالة', price: '5,5', stops: [{ n: 'بئر أنزران', c: [33.9960, -6.8540] }, { n: 'باب الأحد', c: [34.0209, -6.8365] }, { n: 'باب شالة', c: [34.0175, -6.8315] }] },
-    '108': { title: 'حي النهضة ⇄ عبد المومن', price: '5,5', stops: [{ n: 'حي النهضة', c: [33.9750, -6.8290] }, { n: 'باب شالة', c: [34.0175, -6.8315] }, { n: 'عبد المومن', c: [34.0215, -6.8260] }] },
-    '201': { title: 'زردال ⇄ تكنوبوليس', price: '5,5', stops: [{ n: 'زردال', c: [34.0650, -6.7850] }, { n: 'سلا الجديدة', c: [34.0450, -6.7420] }, { n: 'تكنوبوليس', c: [34.0490, -6.7280] }] },
-    '202': { title: 'جامعة محمد الخامس سلا ⇄ دوار الجديد', price: '5,5', stops: [{ n: 'جامعة محمد الخامس سلا', c: [34.0480, -6.7620] }, { n: 'تابريكت', c: [34.0580, -6.7920] }, { n: 'دوار الجديد', c: [34.0680, -6.7980] }] },
-    '204': { title: 'بوقنادل ⇄ سلا الجديدة', price: '6,5', stops: [{ n: 'بوقنادل', c: [34.1250, -6.7380] }, { n: 'العيايدة', c: [34.0690, -6.8010] }, { n: 'سلا الجديدة', c: [34.0450, -6.7420] }] },
-    '206': { title: 'سلا المدينة ⇄ معزة', price: '5,5', stops: [{ n: 'سلا المدينة', c: [34.0410, -6.8120] }, { n: 'حي السلام', c: [34.0510, -6.7850] }, { n: 'معزة', c: [34.0380, -6.7620] }] },
-    '302': { title: 'سيدي يحيى زعير ⇄ حي المغرب العربي', price: '6,5', stops: [{ n: 'سيدي يحيى زعير', c: [33.8650, -6.8650] }, { n: 'تمارة', c: [33.9267, -6.9122] }, { n: 'حي المغرب العربي', c: [33.9190, -6.9210] }] },
-    '303': { title: 'عين عودة ⇄ سيدي يحيى زعير', price: '6,5', stops: [{ n: 'عين عودة', c: [33.8120, -6.7920] }, { n: 'تادارت', c: [33.8900, -6.8850] }, { n: 'سيدي يحيى زعير', c: [33.8650, -6.8650] }] },
-    '306': { title: 'جماعة الصباح (الصخيرات) ⇄ المغرب العربي', price: '6,5', stops: [{ n: 'جماعة الصباح', c: [33.8350, -6.9650] }, { n: 'الصخيرات', c: [33.8520, -7.0310] }, { n: 'حي المغرب العربي', c: [33.9190, -6.9210] }] },
-    '308': { title: 'سيدي يحيى زعير ⇄ النور (تمارة)', price: '5,5', stops: [{ n: 'سيدي يحيى زعير', c: [33.8650, -6.8650] }, { n: 'مرس الخير', c: [33.8950, -6.8980] }, { n: 'حي النور', c: [33.9210, -6.9150] }] }
+    '301': {
+        title: 'تامسنا (المركز) ⇄ باب الأحد الرباط',
+        fr: 'Tamesna Centre - Sidi Yahya Zaer - Mers El Kheir - Témara - Kamra - Agdal - Bab El Had Rabat',
+        price: '6,5',
+        type: 'suburb',
+        stops: [
+            { n: 'تامسنا (الشطر 1 / المركز)', fr: 'Tamesna Centre', c: [33.8295, -6.9245] },
+            { n: 'تامسنا (الأنوار)', fr: 'Tamesna Al Anwar', c: [33.8380, -6.9180] },
+            { n: 'سيدي يحيى زعير', fr: 'Sidi Yahya Zaer', c: [33.8645, -6.8695] },
+            { n: 'مرس الخير', fr: 'Mers El Kheir', c: [33.8960, -6.8965] },
+            { n: 'وسط مدينة تمارة', fr: 'Témara Centre', c: [33.9267, -6.9122] },
+            { n: 'القامرة', fr: 'Kamra', c: [33.9925, -6.8675] },
+            { n: 'أكدال', fr: 'Agdal', c: [33.9985, -6.8495] },
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] }
+        ]
+    },
+    '304': {
+        title: 'تامسنا ⇄ سوق الجملة تمارة',
+        fr: 'Tamesna - Marché de Gros Témara Massira',
+        price: '5,5',
+        type: 'suburb',
+        stops: [
+            { n: 'تامسنا (المركز)', fr: 'Tamesna Centre', c: [33.8295, -6.9245] },
+            { n: 'تامسنا (الشطر 3)', fr: 'Tamesna Tranche 3', c: [33.8360, -6.9310] },
+            { n: 'طريق سيدي يحيى', fr: 'Route Sidi Yahya', c: [33.8720, -6.9150] },
+            { n: 'المسيرة تمارة', fr: 'Massira Témara', c: [33.9350, -6.9100] },
+            { n: 'سوق الجملة تمارة', fr: 'Marché de Gros Témara', c: [33.9275, -6.9155] }
+        ]
+    },
+    '305': {
+        title: 'تامسنا ⇄ عين عودة',
+        fr: 'Tamesna - Ain El Aouda',
+        price: '5,5',
+        type: 'suburb',
+        stops: [
+            { n: 'تامسنا (المركز)', fr: 'Tamesna Centre', c: [33.8295, -6.9245] },
+            { n: 'دوار الجديد', fr: 'Douar Jdid', c: [33.8210, -6.8650] },
+            { n: 'عين عودة المركز', fr: 'Ain El Aouda', c: [33.8120, -6.7920] }
+        ]
+    },
+    '6': {
+        title: 'باب الأحد ⇄ سوق الجملة تمارة',
+        fr: 'Bab El Had - Poste Centrale - Bab Rouah - Agdal - Kamra - CYM - Harhoura - Témara',
+        price: '6,5',
+        type: 'city',
+        stops: [
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] },
+            { n: 'البريد المركزي', fr: 'Poste Centrale', c: [34.0165, -6.8375] },
+            { n: 'باب الرواح', fr: 'Bab Rouah', c: [34.0110, -6.8390] },
+            { n: 'شارع فرنسا (أكدال)', fr: 'Avenue de France Agdal', c: [33.9985, -6.8495] },
+            { n: 'القامرة', fr: 'Kamra', c: [33.9925, -6.8675] },
+            { n: 'حي المنزه (CYM)', fr: 'Hay Al Menzeh CYM', c: [33.9825, -6.8855] },
+            { n: 'مدخل الهرهورة', fr: 'Entrée Harhoura', c: [33.9565, -6.8995] },
+            { n: 'المسيرة 1 (تمارة)', fr: 'Massira 1 Témara', c: [33.9365, -6.9110] },
+            { n: 'سوق الجملة تمارة', fr: 'Marché de Gros Témara', c: [33.9275, -6.9155] }
+        ]
+    },
+    '7': {
+        title: 'باب الأحد ⇄ سوق الجملة تمارة (عبر النخيل)',
+        fr: 'Bab El Had - Bab Rouah - Hay Riad Annakhil - Témara',
+        price: '6,5',
+        type: 'city',
+        stops: [
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] },
+            { n: 'باب الرواح', fr: 'Bab Rouah', c: [34.0110, -6.8390] },
+            { n: 'المكتبة الوطنية', fr: 'Bibliothèque Nationale BNRM', c: [34.0065, -6.8435] },
+            { n: 'شارع النخيل (حي الرياض)', fr: 'Avenue Annakhil Hay Riad', c: [33.9635, -6.8685] },
+            { n: 'مجمع الرياض', fr: 'Complexe Riad', c: [33.9520, -6.8790] },
+            { n: 'المسيرة 2 تمارة', fr: 'Massira 2 Témara', c: [33.9340, -6.9060] },
+            { n: 'سوق الجملة تمارة', fr: 'Marché de Gros Témara', c: [33.9275, -6.9155] }
+        ]
+    },
+    '34': {
+        title: 'سوق الجملة تمارة ⇄ الحي الجامعي العرفان',
+        fr: 'Témara - Hay Riad - Hôpital Cheikh Zaid - Cité Universitaire Al Irfane Madinat Al Irfane',
+        price: '6,5',
+        type: 'city',
+        stops: [
+            { n: 'سوق الجملة تمارة', fr: 'Marché de Gros Témara', c: [33.9275, -6.9155] },
+            { n: 'المسيرة تمارة', fr: 'Massira Témara', c: [33.9365, -6.9110] },
+            { n: 'شارع النخيل (حي الرياض)', fr: 'Hay Riad', c: [33.9635, -6.8685] },
+            { n: 'مستشفى الشيخ زايد', fr: 'Hôpital Cheikh Zaid', c: [33.9785, -6.8645] },
+            { n: 'الحي الجامعي العرفان', fr: 'Cité Universitaire Al Irfane', c: [33.9845, -6.8620] }
+        ]
+    },
+    '33': {
+        title: 'باب الأحد ⇄ شاطئ القصبة (الصخيرات)',
+        fr: 'Bab El Had - Akkari - Harhoura Plage - Sidi El Abed - Skhirat Plage Kasbah',
+        price: '6,5',
+        type: 'suburb',
+        stops: [
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] },
+            { n: 'العكاري', fr: 'Akkari', c: [34.0145, -6.8545] },
+            { n: 'حي المنزه', fr: 'Hay Al Menzeh', c: [33.9825, -6.8855] },
+            { n: 'الهرهورة (الشاطئ)', fr: 'Harhoura Plage', c: [33.9480, -6.9180] },
+            { n: 'سيدي العابد', fr: 'Sidi El Abed', c: [33.9120, -6.9680] },
+            { n: 'الصخيرات المركز', fr: 'Skhirat Centre', c: [33.8540, -7.0320] },
+            { n: 'شاطئ القصبة الصخيرات', fr: 'Plage Kasbah Skhirat', c: [33.8680, -7.0420] }
+        ]
+    },
+    '8': {
+        title: 'باب الأحد ⇄ عين عودة',
+        fr: 'Bab El Had - Agdal - Kamra - Témara - Sidi Yahya Zaer - Ain El Aouda',
+        price: '6,5',
+        type: 'suburb',
+        stops: [
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] },
+            { n: 'أكدال', fr: 'Agdal', c: [33.9985, -6.8495] },
+            { n: 'القامرة', fr: 'Kamra', c: [33.9925, -6.8675] },
+            { n: 'وسط تمارة', fr: 'Témara Centre', c: [33.9267, -6.9122] },
+            { n: 'سيدي يحيى زعير', fr: 'Sidi Yahya Zaer', c: [33.8645, -6.8695] },
+            { n: 'عين عودة', fr: 'Ain El Aouda', c: [33.8120, -6.7920] }
+        ]
+    },
+    '21': {
+        title: 'باب شالة ⇄ سلا الجديدة',
+        fr: 'Bab Chellah - Salé Ville - Hay Salam - Laayayda - Sala Al Jadida',
+        price: '5,5',
+        type: 'city',
+        stops: [
+            { n: 'باب شالة', fr: 'Bab Chellah', c: [34.0175, -6.8315] },
+            { n: 'قنطرة مولاي الحسن', fr: 'Pont Moulay Hassan', c: [34.0295, -6.8215] },
+            { n: 'سلا المدينة (باب فاس)', fr: 'Salé Ville Bab Fès', c: [34.0410, -6.8120] },
+            { n: 'حي السلام', fr: 'Hay Salam Salé', c: [34.0510, -6.7850] },
+            { n: 'القرية (مدخل)', fr: 'Karia Salé', c: [34.0485, -6.7640] },
+            { n: 'سلا الجديدة (المركز)', fr: 'Sala Al Jadida', c: [34.0450, -6.7420] }
+        ]
+    },
+    '24U': {
+        title: 'باب شالة ⇄ جامعة محمد الخامس سلا',
+        fr: 'Bab Chellah - Salé Ville - Tabriquet - Université Mohammed V Salé',
+        price: '5,5',
+        type: 'city',
+        stops: [
+            { n: 'باب شالة', fr: 'Bab Chellah', c: [34.0175, -6.8315] },
+            { n: 'قنطرة مولاي الحسن', fr: 'Pont Moulay Hassan', c: [34.0295, -6.8215] },
+            { n: 'سلا المدينة', fr: 'Salé Ville', c: [34.0410, -6.8120] },
+            { n: 'تابريكت', fr: 'Tabriquet', c: [34.0565, -6.7910] },
+            { n: 'جامعة محمد الخامس سلا', fr: 'Université Mohammed V Salé', c: [34.0480, -6.7620] }
+        ]
+    },
+    '9': {
+        title: 'القرية سلا ⇄ أكدال',
+        fr: 'Karia Salé - Hay Salam - Salé Ville - Bab El Had - Agdal',
+        price: '5,5',
+        type: 'city',
+        stops: [
+            { n: 'القرية سلا', fr: 'Karia Salé', c: [34.0550, -6.7680] },
+            { n: 'حي السلام', fr: 'Hay Salam', c: [34.0510, -6.7850] },
+            { n: 'سلا المدينة', fr: 'Salé Ville', c: [34.0410, -6.8120] },
+            { n: 'قنطرة مولاي الحسن', fr: 'Pont Moulay Hassan', c: [34.0295, -6.8215] },
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] },
+            { n: 'أكدال', fr: 'Agdal', c: [33.9985, -6.8495] }
+        ]
+    },
+    '201': {
+        title: 'زردال ⇄ تكنوبوليس',
+        fr: 'Zerdal - Karia - Sala Al Jadida - Technopolis Salé',
+        price: '5,5',
+        type: 'city',
+        stops: [
+            { n: 'زردال', fr: 'Zerdal', c: [34.0650, -6.7850] },
+            { n: 'القرية', fr: 'Karia', c: [34.0550, -6.7680] },
+            { n: 'سلا الجديدة', fr: 'Sala Al Jadida', c: [34.0450, -6.7420] },
+            { n: 'تكنوبوليس سلا', fr: 'Technopolis Salé', c: [34.0490, -6.7280] }
+        ]
+    },
+    '1': {
+        title: 'باب شالة ⇄ بوقنادل',
+        fr: 'Bab Chellah - Salé Ville - Tabriquet - Sidi Moussa - Bouknadel',
+        price: '6,5',
+        type: 'suburb',
+        stops: [
+            { n: 'باب شالة', fr: 'Bab Chellah', c: [34.0175, -6.8315] },
+            { n: 'سلا المدينة', fr: 'Salé Ville', c: [34.0410, -6.8120] },
+            { n: 'تابريكت', fr: 'Tabriquet', c: [34.0580, -6.7920] },
+            { n: 'سيدي موسى', fr: 'Sidi Moussa', c: [34.0780, -6.7750] },
+            { n: 'بوقنادل', fr: 'Bouknadel', c: [34.1250, -6.7380] }
+        ]
+    },
+    '104': {
+        title: 'حي الفتح ⇄ اليوسفية',
+        fr: 'Hay El Fath - Kamra - Agdal - Bab Rouah - Youssoufia',
+        price: '5,5',
+        type: 'city',
+        stops: [
+            { n: 'حي الفتح', fr: 'Hay El Fath', c: [33.9840, -6.8920] },
+            { n: 'القامرة', fr: 'Kamra', c: [33.9925, -6.8675] },
+            { n: 'أكدال', fr: 'Agdal', c: [33.9985, -6.8495] },
+            { n: 'باب الرواح', fr: 'Bab Rouah', c: [34.0110, -6.8390] },
+            { n: 'اليوسفية', fr: 'Youssoufia', c: [33.9950, -6.8280] }
+        ]
+    },
+    'T1': {
+        title: '🚊 طرامواي T1: حي كريمة سلا ⇄ مدينة العرفان',
+        fr: 'Tramway L1 Hay Karima - Tabriquet - Gare Salé Ville - Pont Hassan 2 - Gare Rabat Ville - Agdal - Madinat Al Irfane',
+        price: '6,0',
+        type: 'tram',
+        isTram: true,
+        stops: [
+            { n: 'حي كريمة (سلا)', fr: 'Hay Karima Salé', c: [34.0595, -6.7915] },
+            { n: 'تابريكت', fr: 'Tabriquet', c: [34.0525, -6.7995] },
+            { n: 'محطة سلا المدينة', fr: 'Gare Salé Ville', c: [34.0405, -6.8125] },
+            { n: 'باب لمريسة', fr: 'Bab Lamrissa', c: [34.0355, -6.8185] },
+            { n: 'قنطرة الحسن الثاني', fr: 'Pont Hassan II', c: [34.0285, -6.8225] },
+            { n: 'ساحة الجولان', fr: 'Place Al Joulane', c: [34.0195, -6.8335] },
+            { n: 'محطة الرباط المدينة', fr: 'Gare Rabat Ville', c: [34.0160, -6.8365] },
+            { n: 'باب الرواح', fr: 'Bab Rouah', c: [34.0105, -6.8395] },
+            { n: 'أكدال (شارع فرنسا)', fr: 'Agdal Avenue de France', c: [33.9985, -6.8495] },
+            { n: 'مدينة العرفان', fr: 'Madinat Al Irfane', c: [33.9845, -6.8620] }
+        ]
+    },
+    'T2': {
+        title: '🚊 طرامواي T2: مولاي إسماعيل سلا ⇄ مستشفى مولاي يوسف',
+        fr: 'Tramway L2 Moulay Ismail - Hay Salam - Gare Salé Ville - Bab El Had - Place Russie - Hôpital Moulay Youssef Akkari',
+        price: '6,0',
+        type: 'tram',
+        isTram: true,
+        stops: [
+            { n: 'مولاي إسماعيل (سلا)', fr: 'Moulay Ismail Salé', c: [34.0550, -6.7740] },
+            { n: 'حي السلام', fr: 'Hay Salam', c: [34.0490, -6.7870] },
+            { n: 'محطة سلا المدينة', fr: 'Gare Salé Ville', c: [34.0405, -6.8125] },
+            { n: 'باب الأحد', fr: 'Bab El Had', c: [34.0209, -6.8365] },
+            { n: 'ساحة روسيا', fr: 'Place de Russie', c: [34.0155, -6.8485] },
+            { n: 'مستشفى مولاي يوسف (العكاري)', fr: 'Hôpital Moulay Youssef Akkari', c: [34.0120, -6.8575] }
+        ]
+    }
 };
 
-let activeLine = '6';
+// تحميل الإحداثيات المصححة من أرض الواقع من Firebase
+db.ref('calibrated_stops').on('value', (snap) => {
+    const calData = snap.val() || {};
+    Object.keys(calData).forEach(lineCode => {
+        if (allAlsaLines[lineCode]) {
+            Object.keys(calData[lineCode]).forEach(idxStr => {
+                const idx = parseInt(idxStr);
+                const pt = calData[lineCode][idxStr];
+                if (allAlsaLines[lineCode].stops[idx] && pt && pt.lat && pt.lng) {
+                    allAlsaLines[lineCode].stops[idx].c = [pt.lat, pt.lng];
+                }
+            });
+        }
+    });
+});
+
+// توحيد النصوص (عربي / فرنسي / دارجة)
+function normalizeText(str) {
+    return (str || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/temara/g, 'تماره')
+        .replace(/tamesna/g, 'تامسنا')
+        .replace(/agdal|akdal/g, 'اكدال')
+        .replace(/bab el had|bab lhad|babalhad/g, 'باب الاحد')
+        .replace(/bab chellah|bab challa/g, 'باب شاله')
+        .replace(/bab rouah/g, 'باب الرواح')
+        .replace(/hay riad|hay ryad/g, 'حي الرياض')
+        .replace(/irfane|al irfane|madinat al irfane/g, 'العرفان')
+        .replace(/kamra|qamra/g, 'القامره')
+        .replace(/sale ville|sale/g, 'سلا')
+        .replace(/sala al jadida|sala jadida/g, 'سلا الجديده')
+        .replace(/tabriquet/g, 'تابريكت')
+        .replace(/hay salam/g, 'حي السلام')
+        .replace(/karia/g, 'القريه')
+        .replace(/technopolis/g, 'تكنوبوليس')
+        .replace(/harhoura/g, 'الهرهوره')
+        .replace(/skhirat/g, 'الصخيرات')
+        .replace(/ain aouda|ain el aouda/g, 'عين عوده')
+        .replace(/sidi yahya/g, 'سيدي يحيي')
+        .replace(/bouknadel/g, 'بوقنادل')
+        .replace(/akkari|3akari/g, 'العكاري')
+        .replace(/youssoufia/g, 'اليوسفيه')
+        .replace(/hay el fath|fath/g, 'حي الفتح')
+        .replace(/cym|menzeh/g, 'المنزه')
+        .trim();
+}
+
+function populateStopsDatalist() {
+    const dl = document.getElementById('stopsDatalist');
+    const seen = new Set();
+    Object.values(allAlsaLines).forEach(line => {
+        line.stops.forEach(st => {
+            const label = `${st.n} (${st.fr})`;
+            if (!seen.has(label)) {
+                seen.add(label);
+                const opt = document.createElement('option');
+                opt.value = label;
+                dl.appendChild(opt);
+            }
+        });
+    });
+}
+populateStopsDatalist();
+
+let activeLine = '301';
 let isReversed = false;
 let favorites = JSON.parse(localStorage.getItem('toubissi_favs') || '[]');
 let routeLine = null;
 let busMarker = null;
 let liveBusMarkers = {};
+let radarMarkers = [];
 let stopMarkers = [];
 let userMarker = null;
 let roadPath = [];
@@ -89,9 +357,58 @@ let watchId = null;
 let hasRealLiveBus = false;
 let currentAlertRef = null;
 let currentLiveRef = null;
+let alarmStop = null;
+let radarMode = false;
+let liteMode = false;
+let lastFocusedPlannerInput = document.getElementById('fromInput');
+
+document.getElementById('fromInput').addEventListener('focus', e => lastFocusedPlannerInput = e.target);
+document.getElementById('toInput').addEventListener('focus', e => lastFocusedPlannerInput = e.target);
+
+document.querySelectorAll('.chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (!document.getElementById('fromInput').value) {
+            document.getElementById('fromInput').value = btn.dataset.fill;
+            document.getElementById('toInput').focus();
+        } else if (!document.getElementById('toInput').value) {
+            document.getElementById('toInput').value = btn.dataset.fill;
+        } else {
+            lastFocusedPlannerInput.value = btn.dataset.fill;
+        }
+    });
+});
+
+document.getElementById('btnSwapTrip').addEventListener('click', () => {
+    const f = document.getElementById('fromInput');
+    const t = document.getElementById('toInput');
+    const tmp = f.value;
+    f.value = t.value;
+    t.value = tmp;
+});
+
+document.getElementById('btnUseMyPos').addEventListener('click', () => {
+    navigator.geolocation.getCurrentPosition(pos => {
+        const uLat = pos.coords.latitude, uLng = pos.coords.longitude;
+        let closest = null, minDist = Infinity;
+        Object.values(allAlsaLines).forEach(line => {
+            line.stops.forEach(st => {
+                const d = map.distance([uLat, uLng], st.c);
+                if (d < minDist) { minDist = d; closest = st; }
+            });
+        });
+        if (closest) {
+            document.getElementById('fromInput').value = `${closest.n} (${closest.fr})`;
+        }
+    }, () => alert('فعل GPS فالتليفون باش نحددو موقعك تلقائياً!'));
+});
 
 const busIcon = L.divIcon({
     html: '<div style="background:#0284c7;color:white;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.4);">🚌</div>',
+    className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+});
+
+const tramIcon = L.divIcon({
+    html: '<div style="background:#7c3aed;color:white;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.4);">🚊</div>',
     className: '', iconSize: [36, 36], iconAnchor: [18, 18]
 });
 
@@ -101,14 +418,14 @@ const liveBusIcon = L.divIcon({
 });
 
 const stopIcon = L.divIcon({
-    html: '<div style="background:#ffffff;width:12px;height:12px;border-radius:50%;border:3px solid #0284c7;"></div>',
-    className: '', iconSize: [12, 12], iconAnchor: [6, 6]
+    html: '<div style="background:#ffffff;width:11px;height:11px;border-radius:50%;border:3px solid #0284c7;"></div>',
+    className: '', iconSize: [11, 11], iconAnchor: [5, 5]
 });
 
 const linesBar = document.getElementById('linesBar');
 function renderLineButtons(filterText = '') {
     linesBar.innerHTML = '';
-    const q = filterText.trim().toLowerCase();
+    const q = normalizeText(filterText);
     const sortedKeys = Object.keys(allAlsaLines).sort((a, b) => {
         const aFav = favorites.includes(a) ? -1 : 1;
         const bFav = favorites.includes(b) ? -1 : 1;
@@ -117,13 +434,14 @@ function renderLineButtons(filterText = '') {
 
     sortedKeys.forEach(code => {
         const line = allAlsaLines[code];
-        const stopsText = line.stops.map(s => s.n).join(' ').toLowerCase();
-        if (!q || code.toLowerCase().includes(q) || line.title.toLowerCase().includes(q) || stopsText.includes(q)) {
+        const searchable = normalizeText(`${code} ${line.title} ${line.fr} ${line.stops.map(s => s.n + ' ' + s.fr).join(' ')}`);
+        if (!q || searchable.includes(q)) {
             const isFav = favorites.includes(code);
             const btn = document.createElement('button');
-            btn.className = 'line-btn' + (code === activeLine ? ' active' : '') + (isFav ? ' fav-line' : '');
+            btn.className = 'line-btn' + (code === activeLine ? ' active' : '') + (isFav ? ' fav-line' : '') + (line.isTram ? ' tram-line' : '');
             btn.dataset.line = code;
-            btn.innerText = `${isFav ? '⭐ ' : ''}خط ${code} (${line.title.split('⇄')[1].trim()})`;
+            const destShort = line.title.split('⇄')[1].trim();
+            btn.innerText = `${isFav ? '⭐ ' : ''}${line.isTram ? '🚊 ' + code : 'خط ' + code} (${destShort})`;
             btn.addEventListener('click', () => { isReversed = false; selectLine(code); });
             linesBar.appendChild(btn);
         }
@@ -132,7 +450,7 @@ function renderLineButtons(filterText = '') {
 
 document.getElementById('lineSearch').addEventListener('input', (e) => renderLineButtons(e.target.value));
 
-async function drawRealRoadRoute(stops) {
+async function drawRealRoadRoute(stops, lineType = 'city') {
     const fallbackCoords = stops.map(s => s.c);
     try {
         const coordsQuery = stops.map(s => `${s.c[1]},${s.c[0]}`).join(';');
@@ -149,40 +467,73 @@ async function drawRealRoadRoute(stops) {
         roadPath = fallbackCoords;
     }
 
+    const lineColor = lineType === 'tram' ? '#7c3aed' : (lineType === 'suburb' ? '#1e3a8a' : '#0284c7');
     if (routeLine) map.removeLayer(routeLine);
-    routeLine = L.polyline(roadPath, { color: '#0284c7', weight: 5, opacity: 0.9 }).addTo(map);
+    routeLine = L.polyline(roadPath, {
+        color: lineColor,
+        weight: 5,
+        opacity: 0.9
+    }).addTo(map);
     map.fitBounds(routeLine.getBounds(), { padding: [45, 45] });
     if (busMarker && !hasRealLiveBus) busMarker.setLatLng(roadPath[0]);
 }
 
-// 4. الاستماع الحي للتبليغات ومواقع الطوبيسات في Firebase
+function triggerStopAlarm(stopName) {
+    if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 800]);
+    try {
+        if ('speechSynthesis' in window) {
+            const utter = new SpeechSynthesisUtterance(`انتباه، قربتي لمحطة ${stopName}`);
+            utter.lang = 'ar-SA';
+            window.speechSynthesis.speak(utter);
+        }
+    } catch (e) {}
+    alert(`🔔 وصلتي لمحطتك: "${stopName}"! وجّد راسك باش تنزل.`);
+    alarmStop = null;
+    document.querySelectorAll('.stop-tag').forEach(el => el.classList.remove('alarm-set'));
+}
+
+function checkStopAlarm(currentLatLng) {
+    if (!alarmStop) return;
+    const dist = map.distance(currentLatLng, alarmStop.c);
+    if (dist <= 300) triggerStopAlarm(alarmStop.n);
+}
+
+function renderLiteTimeline(stops, activeIdx = 0) {
+    const container = document.getElementById('liteTimeline');
+    container.innerHTML = `<div style="font-size:12px; font-weight:bold; margin-bottom:10px; color:var(--primary);">⚡ وضع توفير الباتري والإنترنت — مسار المحطات:</div>` +
+        stops.map((s, idx) => `
+            <div class="lite-step ${idx === activeIdx ? 'bus-here' : ''}">
+                <div>
+                    <div style="font-weight:bold; font-size:13px;">${idx + 1}. ${s.n} ${idx === activeIdx ? '🚌 (الطوبيس هنا)' : ''}</div>
+                    <div style="font-size:11px; opacity:0.75;">${s.fr}</div>
+                </div>
+            </div>
+        `).join('');
+}
+
 function subscribeToLineFirebase(code) {
     if (currentAlertRef) currentAlertRef.off();
     if (currentLiveRef) currentLiveRef.off();
 
-    // مسح علامات البث الحي السابقة
     Object.values(liveBusMarkers).forEach(m => map.removeLayer(m));
     liveBusMarkers = {};
     hasRealLiveBus = false;
 
-    // أ) الاستماع لتبليغات الازدحام والمراقبين
     currentAlertRef = db.ref(`lines/${code}/alert`);
     currentAlertRef.on('value', (snap) => {
         const data = snap.val();
-        if (data && (Date.now() - data.ts < 45 * 60 * 1000)) { // صالح لـ 45 دقيقة
+        if (data && (Date.now() - data.ts < 45 * 60 * 1000)) {
             const minsAgo = Math.max(1, Math.round((Date.now() - data.ts) / 60000));
             document.getElementById('alertText').innerText = `📣 تبليغ مباشر (منذ ${minsAgo} دق): ${data.msg}`;
         }
     });
 
-    // ب) الاستماع لمواقع الركاب اللي كيبثو لايف فـ هاد الخط
     currentLiveRef = db.ref(`lines/${code}/live_buses`);
     currentLiveRef.on('value', (snap) => {
         const buses = snap.val() || {};
         const now = Date.now();
         let activeCount = 0;
 
-        // حذف العلامات القديمة
         Object.keys(liveBusMarkers).forEach(uid => {
             if (!buses[uid] || now - buses[uid].ts > 10 * 60 * 1000) {
                 map.removeLayer(liveBusMarkers[uid]);
@@ -192,14 +543,15 @@ function subscribeToLineFirebase(code) {
 
         Object.keys(buses).forEach(uid => {
             const b = buses[uid];
-            if (now - b.ts <= 10 * 60 * 1000) { // البث صالح لـ 10 دقائق من آخر تحديث
+            if (now - b.ts <= 10 * 60 * 1000) {
                 activeCount++;
+                checkStopAlarm([b.lat, b.lng]);
                 if (liveBusMarkers[uid]) {
                     liveBusMarkers[uid].setLatLng([b.lat, b.lng]);
                 } else {
                     liveBusMarkers[uid] = L.marker([b.lat, b.lng], { icon: liveBusIcon })
                         .addTo(map)
-                        .bindPopup(`<b>🔴 بث مباشر حقيقي!</b><br>طوبيس خط ${code} (من راكب داخل الحافلة)`);
+                        .bindPopup(`<b>🔴 بث مباشر حقيقي!</b><br>خط ${code} (من راكب داخل الحافلة)`);
                 }
             }
         });
@@ -219,73 +571,178 @@ function subscribeToLineFirebase(code) {
     });
 }
 
+function applySmartTheme(lineType) {
+    document.body.classList.remove('mode-city', 'mode-suburb', 'mode-tram');
+    const meta = document.getElementById('themeMeta');
+    if (lineType === 'tram') {
+        document.body.classList.add('mode-tram');
+        if (meta) meta.content = '#7c3aed';
+    } else if (lineType === 'suburb') {
+        document.body.classList.add('mode-suburb');
+        if (meta) meta.content = '#1e3a8a';
+    } else {
+        document.body.classList.add('mode-city');
+        if (meta) meta.content = '#0284c7';
+    }
+}
+
 function selectLine(code) {
-    if (!allAlsaLines[code]) code = '6';
+    if (!allAlsaLines[code]) code = '301';
     activeLine = code;
+    alarmStop = null;
     document.querySelectorAll('.line-btn').forEach(b => b.classList.toggle('active', b.dataset.line === code));
     document.querySelectorAll('.crowd-btn').forEach(b => b.classList.remove('selected'));
 
     const info = allAlsaLines[code];
+    applySmartTheme(info.type || 'city');
+
     const currentStops = isReversed ? [...info.stops].reverse() : info.stops;
     const parts = info.title.split('⇄');
     const displayTitle = isReversed ? `${parts[1].trim()} ⇄ ${parts[0].trim()}` : info.title;
 
+    // فحص توقيت الخدمة (06:00 - 22:30)
+    const hr = new Date().getHours();
+    const serviceStatus = (hr >= 23 || hr < 6) ? ' • 🔴 خارج توقيت العمل (06:00-22:30)' : ' • 🟢 خدام دابا';
+
     document.getElementById('btnFav').innerText = favorites.includes(code) ? '⭐' : '☆';
-    document.getElementById('lineName').innerText = `الخط ${code}: ${displayTitle}`;
-    document.getElementById('lineMeta').innerText = `الثمن: ${info.price} دراهم • 06:00 - 22:30`;
+    document.getElementById('lineName').innerText = `${info.isTram ? '' : 'الخط ' + code + ': '}${displayTitle}`;
+    document.getElementById('lineMeta').innerText = `وجد ${info.price} دراهم صرف${serviceStatus}`;
     document.getElementById('etaVal').innerText = `${Math.floor(Math.random() * 5) + 2} دق`;
     document.getElementById('alertText').innerText = `📢 المسار: ${currentStops.map(s => s.n).join(' ➔ ')}`;
-    document.getElementById('stopsList').innerHTML = currentStops.map((s, i) => `<span class="stop-tag">${i + 1}. ${s.n}</span>`).join('');
+
+    const stopsContainer = document.getElementById('stopsList');
+    stopsContainer.innerHTML = '';
+    currentStops.forEach((s, i) => {
+        const tag = document.createElement('span');
+        tag.className = 'stop-tag';
+        tag.innerText = `${i + 1}. ${s.n}`;
+        tag.addEventListener('click', () => {
+            document.querySelectorAll('.stop-tag').forEach(el => el.classList.remove('alarm-set'));
+            if (alarmStop && alarmStop.n === s.n) {
+                alarmStop = null;
+                document.getElementById('alertText').innerText = `🔕 تم إلغاء منبّه محطة "${s.n}".`;
+            } else {
+                alarmStop = s;
+                tag.classList.add('alarm-set');
+                tag.innerText = `🔔 ${i + 1}. ${s.n}`;
+                document.getElementById('alertText').innerText = `🔔 المنبّه مفعل! غنفيبري ونصوني ليك قبل ما توصل لـ "${s.n}" بـ 300 متر.`;
+            }
+        });
+        stopsContainer.appendChild(tag);
+    });
+
+    renderLiteTimeline(currentStops, 0);
 
     if (busMarker) map.removeLayer(busMarker);
     stopMarkers.forEach(m => map.removeLayer(m));
     stopMarkers = [];
 
     currentStops.forEach(s => {
-        const m = L.marker(s.c, { icon: stopIcon }).addTo(map).bindPopup(`<b>محطة: ${s.n}</b><br>الخط ${code}`);
+        const m = L.marker(s.c, { icon: stopIcon }).addTo(map).bindPopup(`<b>${s.n}</b><br><small>${s.fr}</small><br>الخط ${code}`);
         stopMarkers.push(m);
     });
 
-    busMarker = L.marker(currentStops[0].c, { icon: busIcon }).addTo(map);
+    busMarker = L.marker(currentStops[0].c, { icon: info.isTram ? tramIcon : busIcon }).addTo(map);
     step = 0;
-    drawRealRoadRoute(currentStops);
+    drawRealRoadRoute(currentStops, info.type || 'city');
     subscribeToLineFirebase(code);
 }
 
-// زر المفضلة
-document.getElementById('btnFav').addEventListener('click', () => {
-    if (favorites.includes(activeLine)) {
-        favorites = favorites.filter(f => f !== activeLine);
+// تصحيح إحداثيات محطة من أرض الواقع
+document.getElementById('btnCalibrateStop').addEventListener('click', () => {
+    const info = allAlsaLines[activeLine];
+    document.getElementById('calLineLabel').innerText = activeLine;
+    const sel = document.getElementById('calStopSelect');
+    sel.innerHTML = info.stops.map((s, idx) => `<option value="${idx}">${idx + 1}. ${s.n} (${s.fr})</option>`).join('');
+    document.getElementById('calibrateModal').style.display = 'flex';
+});
+
+document.getElementById('btnSaveCalibrate').addEventListener('click', () => {
+    const stopIdx = parseInt(document.getElementById('calStopSelect').value);
+    navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        db.ref(`calibrated_stops/${activeLine}/${stopIdx}`).set({ lat, lng, uid: myUserId, ts: Date.now() });
+        allAlsaLines[activeLine].stops[stopIdx].c = [lat, lng];
+        addPoints(20);
+        document.getElementById('calibrateModal').style.display = 'none';
+        selectLine(activeLine);
+        alert('✅ شكراً! تم تحديث الإحداثيات الحقيقية للمحطة عند كاع المستخدمين (+20 نقطة).');
+    }, () => alert('عافاك فعل GPS فالتليفون باش نثبتو موقع المحطة بدقة!'), { enableHighAccuracy: true });
+});
+
+// وضع التوفير Lite Mode
+document.getElementById('btnLiteMode').addEventListener('click', function() {
+    liteMode = !liteMode;
+    this.classList.toggle('active-lite', liteMode);
+    document.getElementById('map').style.display = liteMode ? 'none' : 'block';
+    document.getElementById('liteTimeline').style.display = liteMode ? 'block' : 'none';
+    if (!liteMode) setTimeout(() => map.invalidateSize(), 100);
+});
+
+// رادار كاع الطوبيسات الحية
+document.getElementById('btnRadar').addEventListener('click', function() {
+    radarMode = !radarMode;
+    this.classList.toggle('active', radarMode);
+    radarMarkers.forEach(m => map.removeLayer(m));
+    radarMarkers = [];
+
+    if (radarMode) {
+        db.ref('lines').once('value', snap => {
+            const allLinesData = snap.val() || {};
+            const now = Date.now();
+            let totalLive = 0;
+            Object.keys(allLinesData).forEach(lineCode => {
+                const buses = allLinesData[lineCode].live_buses || {};
+                Object.values(buses).forEach(b => {
+                    if (now - b.ts <= 10 * 60 * 1000) {
+                        totalLive++;
+                        const m = L.marker([b.lat, b.lng], { icon: liveBusIcon })
+                            .addTo(map)
+                            .bindPopup(`<b>🔴 خط ${lineCode} مباشر الآن!</b>`);
+                        radarMarkers.push(m);
+                    }
+                });
+            });
+            map.setView([33.9650, -6.8650], 11);
+            document.getElementById('alertText').innerText = totalLive > 0
+                ? `👁️ الرادار الحي: كاينين ${totalLive} طوبيسات كيتحركو لايف دابا فـ المنطقة!`
+                : `👁️ الرادار الحي: ما كاين حتى بث مباشر فهاد اللحظة. كون أول واحد يورك على "أنا راكب دابا"!`;
+        });
     } else {
-        favorites.push(activeLine);
+        selectLine(activeLine);
     }
+});
+
+document.getElementById('btnFav').addEventListener('click', () => {
+    if (favorites.includes(activeLine)) favorites = favorites.filter(f => f !== activeLine);
+    else favorites.push(activeLine);
     localStorage.setItem('toubissi_favs', JSON.stringify(favorites));
     document.getElementById('btnFav').innerText = favorites.includes(activeLine) ? '⭐' : '☆';
     renderLineButtons(document.getElementById('lineSearch').value);
 });
 
-// زر عكس الاتجاه
 document.getElementById('btnReverse').addEventListener('click', () => {
     isReversed = !isReversed;
     selectLine(activeLine);
 });
 
-// محاكاة الحركة فقط فاش ما كيكون حتى بث حي حقيقي
 let step = 0;
 setInterval(() => {
     if (sharing || hasRealLiveBus || roadPath.length < 2) return;
     step = (step + 1) % roadPath.length;
-    if (busMarker) busMarker.setLatLng(roadPath[step]);
+    if (busMarker) {
+        busMarker.setLatLng(roadPath[step]);
+        checkStopAlarm(roadPath[step]);
+    }
 }, 450);
 
-// إرسال تبليغ الازدحام / المراقب لـ Firebase للجميع
 document.querySelectorAll('.crowd-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.crowd-btn').forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
-        const msg = btn.dataset.crowd;
         db.ref(`lines/${activeLine}/alert`).set({
-            msg: msg,
+            msg: btn.dataset.crowd,
             ts: Date.now(),
             uid: myUserId
         });
@@ -293,14 +750,13 @@ document.querySelectorAll('.crowd-btn').forEach(btn => {
     });
 });
 
-// أقرب محطة ليا
 document.getElementById('btnNearMe').addEventListener('click', () => {
     navigator.geolocation.getCurrentPosition(pos => {
         const uLat = pos.coords.latitude, uLng = pos.coords.longitude;
         if (userMarker) map.removeLayer(userMarker);
         userMarker = L.circleMarker([uLat, uLng], { radius: 9, color: '#16a34a', fillColor: '#22c55e', fillOpacity: 0.9 }).addTo(map).bindPopup('📍 موقعك الحالي').openPopup();
 
-        let closest = null, minDist = Infinity, bestLine = '6';
+        let closest = null, minDist = Infinity, bestLine = '301';
         Object.keys(allAlsaLines).forEach(code => {
             allAlsaLines[code].stops.forEach(st => {
                 const d = map.distance([uLat, uLng], st.c);
@@ -313,20 +769,21 @@ document.getElementById('btnNearMe').addEventListener('click', () => {
             selectLine(bestLine);
             map.setView(closest.c, 15);
             const distText = minDist > 1000 ? `${(minDist / 1000).toFixed(1)} كلم` : `${Math.round(minDist)} متر`;
-            document.getElementById('alertText').innerText = `📍 أقرب محطة ليك هي "${closest.n}" (على بعد ${distText}) — كيدوز منها الخط ${bestLine}.`;
+            document.getElementById('alertText').innerText = `📍 أقرب محطة ليك هي "${closest.n}" (على بعد ${distText}) — كيدوز منها ${allAlsaLines[bestLine].isTram ? 'طرامواي ' + bestLine : 'الخط ' + bestLine}.`;
         }
     }, () => alert('عافاك فعل GPS فالتليفون باش نلقاو أقرب محطة ليك!'));
 });
 
-// مشاركة واتساب
+// مشاركة الأمان مع العائلة عبر واتساب
 document.getElementById('btnWhatsapp').addEventListener('click', () => {
-    const text = `السلام، أنا راكب دابا فـ طوبيس ألزا خط ${activeLine} (${allAlsaLines[activeLine].title}). تبعني مباشرة من تطبيق طوبيسي: ${window.location.href}`;
+    const text = `🛡️ مشاركة الأمان (طوبيسي): أنا راكب دابا فـ ${allAlsaLines[activeLine].title}. تبع مساري مباشرة من هنا: ${window.location.href}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
 });
 
-// النوافذ + مخطط الرحلات الذكي
+// النوافذ (مخطط الرحلات، التضامن، وحول التطبيق/المبرمج)
 document.getElementById('btnGuide').addEventListener('click', () => document.getElementById('guideModal').style.display = 'flex');
 document.getElementById('btnOpenHelp').addEventListener('click', () => document.getElementById('helpModal').style.display = 'flex');
+document.getElementById('btnAbout').addEventListener('click', () => document.getElementById('aboutModal').style.display = 'flex');
 document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', () => document.querySelectorAll('.modal').forEach(m => m.style.display = 'none')));
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
@@ -334,35 +791,101 @@ document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click'
     selectLine(b.dataset.goto);
 }));
 
+// مشاركة رابط التطبيق + إرسال اقتراح للمبرمج
+document.getElementById('btnShareAppLink').addEventListener('click', () => {
+    const msg = `🚌 جرب تطبيق "طوبيسي" لتتبع طوبيسات ألزا والطرامواي فـ الرباط، سلا، تمارة وتامسنا لايف: ${window.location.href}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+});
+
+document.getElementById('btnSendFeedback').addEventListener('click', () => {
+    const txt = document.getElementById('feedbackInput').value.trim();
+    if (!txt) return alert('كتب رسالتك أو اقتراحك أولاً!');
+    db.ref('developer_feedback').push({ msg: txt, uid: myUserId, ts: Date.now() });
+    document.getElementById('feedbackInput').value = '';
+    alert('✅ شكراً! وصلات رسالتك للمطور مروان محبوب.');
+});
+
+// محرك مخطط الرحلات الذكي (عربي / فرنسي + التبديل بين خطين)
 document.getElementById('btnPlanTrip').addEventListener('click', () => {
-    const fromQ = document.getElementById('fromInput').value.trim().toLowerCase();
-    const toQ = document.getElementById('toInput').value.trim().toLowerCase();
+    const fromRaw = document.getElementById('fromInput').value.trim();
+    const toRaw = document.getElementById('toInput').value.trim();
     const resBox = document.getElementById('plannerResult');
-    if (!fromQ || !toQ) {
+
+    if (!fromRaw || !toRaw) {
         resBox.style.display = 'block';
-        resBox.innerText = '⚠️ كتب نقطة الانطلاق والوجهة بجوج باش نقلبو ليك.';
+        resBox.innerHTML = '⚠️ كتب أو اختار نقطة الانطلاق والوجهة بجوج (بالعربية أو بالفرنسية).';
         return;
     }
+
+    const fromClean = normalizeText(fromRaw.split('(')[0]);
+    const toClean = normalizeText(toRaw.split('(')[0]);
 
     let directMatches = [];
     Object.keys(allAlsaLines).forEach(code => {
         const line = allAlsaLines[code];
-        const fullText = (line.title + ' ' + line.stops.map(s => s.n).join(' ')).toLowerCase();
-        if (fullText.includes(fromQ) && fullText.includes(toQ)) {
-            directMatches.push({ code, title: line.title, price: line.price });
+        const lineSearchBlob = normalizeText(`${line.title} ${line.fr} ${line.stops.map(s => s.n + ' ' + s.fr).join(' ')}`);
+        if (lineSearchBlob.includes(fromClean) && lineSearchBlob.includes(toClean)) {
+            directMatches.push({ code, line });
         }
     });
 
     resBox.style.display = 'block';
     if (directMatches.length > 0) {
-        const best = directMatches[0];
-        resBox.innerHTML = `✅ كاين خط مباشر! شد <b>الخط ${best.code}</b> (${best.title}) — الثمن: ${best.price} دراهم.<br><button onclick="document.getElementById('guideModal').style.display='none'; selectLine('${best.code}')" style="margin-top:5px;background:#16a34a;color:white;border:none;padding:5px 10px;border-radius:7px;font-weight:bold;cursor:pointer;">عرض المسار على الخريطة 🗺️</button>`;
+        resBox.innerHTML = directMatches.map(m => `
+            <div style="margin-bottom:6px; padding-bottom:6px; border-bottom:1px dashed #86efac;">
+                ✅ <b>مسار مباشر (${m.line.isTram ? 'طرامواي ' + m.code : 'خط ' + m.code}):</b> ${m.line.title}<br>
+                💰 الثمن: <b>${m.line.price} دراهم</b>
+                <button onclick="document.getElementById('guideModal').style.display='none'; selectLine('${m.code}')" style="margin-right:6px;background:#16a34a;color:white;border:none;padding:3px 9px;border-radius:6px;font-weight:bold;cursor:pointer;">عرض المسار 🗺️</button>
+            </div>
+        `).join('');
+        return;
+    }
+
+    const linesFrom = Object.keys(allAlsaLines).filter(code => {
+        const l = allAlsaLines[code];
+        return normalizeText(`${l.title} ${l.fr} ${l.stops.map(s => s.n + ' ' + s.fr).join(' ')}`).includes(fromClean);
+    });
+    const linesTo = Object.keys(allAlsaLines).filter(code => {
+        const l = allAlsaLines[code];
+        return normalizeText(`${l.title} ${l.fr} ${l.stops.map(s => s.n + ' ' + s.fr).join(' ')}`).includes(toClean);
+    });
+
+    let transferFound = null;
+    for (const c1 of linesFrom) {
+        for (const c2 of linesTo) {
+            if (c1 === c2) continue;
+            for (const s1 of allAlsaLines[c1].stops) {
+                for (const s2 of allAlsaLines[c2].stops) {
+                    if (normalizeText(s1.n) === normalizeText(s2.n) || map.distance(s1.c, s2.c) < 450) {
+                        transferFound = { c1, c2, hub: s1.n };
+                        break;
+                    }
+                }
+                if (transferFound) break;
+            }
+            if (transferFound) break;
+        }
+        if (transferFound) break;
+    }
+
+    if (transferFound) {
+        const l1 = allAlsaLines[transferFound.c1];
+        const l2 = allAlsaLines[transferFound.c2];
+        resBox.innerHTML = `
+            🔄 <b>أفضل مسار بالتبديل (Correspondance):</b><br>
+            1️⃣ شد <b>${l1.isTram ? 'طرام ' + transferFound.c1 : 'خط ' + transferFound.c1}</b> حتى لمحطة <b>${transferFound.hub}</b>.<br>
+            2️⃣ ومن تما بدّل لـ <b>${l2.isTram ? 'طرام ' + transferFound.c2 : 'خط ' + transferFound.c2}</b> (${l2.title}).<br>
+            <div style="margin-top:5px;">
+                <button onclick="document.getElementById('guideModal').style.display='none'; selectLine('${transferFound.c1}')" style="background:#0284c7;color:white;border:none;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">1. عرض ${transferFound.c1}</button>
+                <button onclick="document.getElementById('guideModal').style.display='none'; selectLine('${transferFound.c2}')" style="background:#7c3aed;color:white;border:none;padding:4px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">2. عرض ${transferFound.c2}</button>
+            </div>
+        `;
     } else {
-        resBox.innerHTML = `🔄 ما كاينش خط مباشر واحد، ولكن تقدر توصل عبر نقطة الربط الرئيسية <b>(باب الأحد / باب شالة / تمارة)</b>: شد طوبيس لـ باب الأحد ومن تما بدل الخط للوجهة ديالك.`;
+        resBox.innerHTML = `ℹ️ تقدر توصل عبر نقاط الربط الرئيسية <b>(باب الأحد Bab El Had / أكدال Agdal / محطة سلا المدينة)</b>: اختار أقرب خط ليك من اللائحة الفوق.`;
     }
 });
 
-// 5. ركن التضامن والمفقودات الحي (Firebase Feed)
+// ركن التضامن وتقاسم الطريق والمفقودات
 document.querySelectorAll('.q-help-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const input = document.getElementById('helpMsgInput');
@@ -376,11 +899,7 @@ document.getElementById('btnPublishHelp').addEventListener('click', () => {
     const msg = document.getElementById('helpMsgInput').value.trim();
     if (!msg) return;
 
-    db.ref('help_feed').push({
-        line: line,
-        msg: msg,
-        ts: Date.now()
-    });
+    db.ref('help_feed').push({ line: line, msg: msg, ts: Date.now() });
     addPoints(10);
     document.getElementById('helpMsgInput').value = '';
     document.getElementById('alertText').innerText = `🆘 نداء (خط ${line}): ${msg}`;
@@ -407,12 +926,23 @@ db.ref('help_feed').limitToLast(15).on('value', (snap) => {
     }).join('');
 });
 
-// 6. البث المباشر لموقع الطوبيس (GPS Live Stream إلى Firebase)
+// البث المباشر لموقع الطوبيس + كاشف البلوكاج بالسرعة + تنظيف تلقائي
+let wakeLock = null;
+async function requestWakeLock() {
+    try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {}
+}
+
 document.getElementById('shareBtn').addEventListener('click', function() {
     if (!sharing) {
         if (!navigator.geolocation) return alert('المتصفح ديالك ما كيدعمش GPS');
         sharing = true;
         const sharedLine = activeLine;
+        const busRef = db.ref(`lines/${sharedLine}/live_buses/${myUserId}`);
+        busRef.onDisconnect().remove();
+        requestWakeLock();
+
         this.classList.add('active-share');
         this.innerText = '⏹ إيقاف البث المباشر (راكب دابا)';
         addPoints(15);
@@ -420,21 +950,23 @@ document.getElementById('shareBtn').addEventListener('click', function() {
         watchId = navigator.geolocation.watchPosition(pos => {
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
-            db.ref(`lines/${sharedLine}/live_buses/${myUserId}`).set({
-                lat: lat,
-                lng: lng,
-                ts: Date.now()
-            });
+            const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : null;
+            busRef.set({ lat, lng, speed: speedKmh, ts: Date.now() });
+            checkStopAlarm([lat, lng]);
             map.setView([lat, lng], 15);
+            if (speedKmh !== null && speedKmh < 8) {
+                document.getElementById('alertText').innerText = `⚠️ كاشف السير: حركة بطيئة أو بلوكاج فـ هاد المقطع (${speedKmh} كلم/س).`;
+            }
         }, () => {
             alert('عافاك فعل GPS فالتليفون باش تقدر تبث موقع الطوبيس!');
             sharing = false;
             this.classList.remove('active-share');
             this.innerText = '📍 أنا راكب دابا (بث موقع الطوبيس)';
-        }, { enableHighAccuracy: true, maximumAge: 5000 });
+        }, { enableHighAccuracy: true, maximumAge: 4000 });
     } else {
         sharing = false;
         if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        if (wakeLock) { wakeLock.release(); wakeLock = null; }
         db.ref(`lines/${activeLine}/live_buses/${myUserId}`).remove();
         this.classList.remove('active-share');
         this.innerText = '📍 أنا راكب دابا (بث موقع الطوبيس)';
@@ -442,7 +974,7 @@ document.getElementById('shareBtn').addEventListener('click', function() {
     }
 });
 
-// 7. الوضع الليلي (Dark Mode)
+// الوضع الليلي
 const darkBtn = document.getElementById('btnDarkMode');
 if (localStorage.getItem('toubissi_dark') === '1') {
     document.body.classList.add('dark');
@@ -456,4 +988,4 @@ darkBtn.addEventListener('click', () => {
 });
 
 renderLineButtons();
-selectLine('6');
+selectLine('301');
