@@ -1,4 +1,4 @@
-// 1. إعدادات الربط الحي مع Firebase Realtime Database
+// 1. إعدادات الربط الحي مع Firebase Realtime Database + التسجيل الخفي المحمي
 const firebaseConfig = {
     apiKey: "AIzaSyBglh4HhLKI2Xg0tfo5YaTdEDk8EWLXFtQ",
     authDomain: "toubisiarribat.firebaseapp.com",
@@ -18,6 +18,17 @@ if (!myUserId) {
     myUserId = 'user_' + Math.random().toString(36).substring(2, 10);
     localStorage.setItem('toubissi_uid', myUserId);
 }
+
+// التسجيل الخفي التلقائي لحماية قاعدة البيانات
+firebase.auth().signInAnonymously().catch((err) => {
+    console.warn("Auth warning:", err.message);
+});
+firebase.auth().onAuthStateChanged((user) => {
+    if (user) {
+        myUserId = user.uid;
+        localStorage.setItem('toubissi_uid', myUserId);
+    }
+});
 
 // نظام النقاط والرتب (Gamification)
 let userPoints = parseInt(localStorage.getItem('toubissi_points') || '0');
