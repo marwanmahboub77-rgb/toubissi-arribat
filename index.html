@@ -7,15 +7,17 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0284c7">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
 
     <header>
-        <div class="brand">🚌 طوبيسي <span class="badge">ALSA</span></div>
+        <div class="brand">🚌 طوبيسي <span class="badge">LIVE</span></div>
         <div class="header-actions">
-            <button class="icon-btn" id="btnNearMe">📍 قريب ليا</button>
+            <span class="points-pill" id="userPoints" title="نقاط مساهماتك">🏅 0</span>
+            <button class="icon-btn" id="btnNearMe">📍 قريب</button>
             <button class="guide-btn" id="btnGuide">🧭 فين نمشي؟</button>
+            <button class="dark-btn" id="btnDarkMode" title="الوضع الليلي">🌙</button>
         </div>
     </header>
 
@@ -60,11 +62,18 @@
         </div>
     </div>
 
-    <!-- نافذة دليل الوجهات -->
+    <!-- نافذة مخطط الرحلات ودليل الوجهات -->
     <div class="modal" id="guideModal">
         <div class="modal-card">
-            <h2>🧭 أهم الوجهات فـ الرباط، سلا وتمارة</h2>
-            <div class="modal-scroll">
+            <h2>🧭 مخطط الرحلات الذكي (منين لـ فين؟)</h2>
+            <div class="planner-box">
+                <input type="text" id="fromInput" placeholder="منين راك خارج؟ (مثلاً: سلا الجديدة، تمارة...)">
+                <input type="text" id="toInput" placeholder="فين باغي تمشي؟ (مثلاً: أكدال، الحي الجامعي...)">
+                <button class="btn-main" id="btnPlanTrip" style="width:100%; margin-bottom:8px;">لقى ليا أسرع طوبيس 🔍</button>
+                <div id="plannerResult" class="planner-result"></div>
+            </div>
+            <div style="font-size:12px; font-weight:bold; color:#0284c7; margin: 8px 0 6px;">📌 وجهات سريعة:</div>
+            <div class="modal-scroll" style="max-height: 30vh;">
                 <button class="dest-item" data-goto="6">🛒 سوق الجملة تمارة / أكدال (خط 6 - 6,5 د)</button>
                 <button class="dest-item" data-goto="7">🏢 حي الرياض / تمارة (خط 7 - 6,5 د)</button>
                 <button class="dest-item" data-goto="34">🎓 الحي الجامعي العرفان / تمارة (خط 34 - 6,5 د)</button>
@@ -78,10 +87,10 @@
         </div>
     </div>
 
-    <!-- نافذة مساعدة الناس والمفقودات المتطورة -->
+    <!-- نافذة مساعدة الناس والمفقودات الحية -->
     <div class="modal" id="helpModal">
         <div class="modal-card">
-            <h2>🤝 ركن التضامن ومساعدة الركاب</h2>
+            <h2>🤝 ركن التضامن ومساعدة الركاب (مباشر)</h2>
             <div class="quick-help-grid">
                 <button class="q-help-btn" data-prefix="🎒 مفقودات: ">🎒 نسيت أمانة</button>
                 <button class="q-help-btn" data-prefix="❓ سؤال طريق: ">❓ سؤال طريق</button>
@@ -91,14 +100,17 @@
             <input type="text" id="helpLineInput" placeholder="رقم الخط (مثلاً: 6 أو 306 أو 21)">
             <textarea id="helpMsgInput" rows="2" placeholder="كتب التفاصيل هنا (مثلاً: نسيت ساك كحل فـ خط 6...)"></textarea>
             <button class="btn-main" id="btnPublishHelp" style="width:100%; margin-bottom:10px;">نشر النداء للجميع 📢</button>
-            <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:6px;">📋 آخر نداءات الركاب:</div>
-            <div class="help-feed" id="helpFeed"></div>
+            <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:6px;">📋 آخر نداءات الركاب (تحديث حي):</div>
+            <div class="help-feed" id="helpFeed">جاري تحميل النداءات...</div>
             <button class="close-modal">إغلاق</button>
         </div>
     </div>
 
+    <!-- مكتبات الخريطة + Firebase SDK -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="app.js?v=7"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="app.js?v=8"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
