@@ -3,38 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>طوبيسي - الرباط سلا تمارة</title>
+    <title>طوبيسي - الرباط سلا تمارة تامسنا</title>
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0284c7">
+    <meta name="theme-color" content="#0284c7" id="themeMeta">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=12" />
 </head>
-<body>
+<body class="mode-city">
 
     <header>
         <div class="brand">🚌 طوبيسي <span class="badge">LIVE</span></div>
         <div class="header-actions">
-            <span class="points-pill" id="userPoints" title="نقاط مساهماتك">🏅 0</span>
+            <span class="points-pill" id="userRankBadge" title="رتبتك ونقاطك">👑 0</span>
+            <button class="radar-btn" id="btnRadar" title="كاع الطوبيسات الحية">👁️ الرادار</button>
             <button class="icon-btn" id="btnNearMe">📍 قريب</button>
             <button class="guide-btn" id="btnGuide">🧭 فين نمشي؟</button>
+            <button class="dark-btn" id="btnLiteMode" title="وضع التوفير">⚡</button>
             <button class="dark-btn" id="btnDarkMode" title="الوضع الليلي">🌙</button>
+            <button class="dark-btn" id="btnAbout" title="حول التطبيق والمبرمج">ℹ️</button>
         </div>
     </header>
 
     <div class="search-bar">
-        <input type="text" id="lineSearch" placeholder="🔍 قلب برقم الخط (6، 306، 24U...) أو الحي (تمارة، سلا، أكدال...)">
+        <input type="text" id="lineSearch" placeholder="🔍 قلب برقم الخط (301، 6، T1...) أو الحي (Tamesna، أكدال، Salé، تمارة...)">
     </div>
 
     <div class="lines-bar" id="linesBar"></div>
 
     <div id="map"></div>
 
+    <!-- شريط وضع التوفير (يظهر ملي تفعل ⚡ Lite Mode) -->
+    <div id="liteTimeline" class="lite-timeline" style="display:none;"></div>
+
     <div class="bottom-sheet">
         <div class="route-header">
             <div class="route-title">
                 <div class="title-row">
                     <button class="fav-btn" id="btnFav" title="أضف للمفضلة">☆</button>
-                    <h3 id="lineName">الخط 6: باب الأحد ⇄ سوق الجملة تمارة</h3>
+                    <h3 id="lineName">الخط 301: تامسنا ⇄ باب الأحد الرباط</h3>
                 </div>
                 <div class="route-meta" id="lineMeta">الثمن: 6,5 دراهم • 06:00 - 22:30</div>
             </div>
@@ -44,6 +50,10 @@
             </div>
         </div>
 
+        <div class="stops-hint">
+            <span>💡 ورك على محطة لتفعيل <b>منبّه الوصول 🔔</b></span>
+            <button class="calibrate-btn" id="btnCalibrateStop" title="صحح موقع محطة من أرض الواقع">🎯 صحح محطة</button>
+        </div>
         <div class="stops-strip" id="stopsList"></div>
 
         <div class="crowd-bar">
@@ -57,48 +67,72 @@
 
         <div class="actions-grid">
             <button class="btn-main" id="shareBtn">📍 أنا راكب دابا (بث موقع الطوبيس)</button>
-            <button class="btn-help" id="btnWhatsapp">📲 طمّن العائلة (واتساب)</button>
-            <button class="btn-help" id="btnOpenHelp">🤝 مساعدة / مفقودات</button>
+            <button class="btn-help" id="btnWhatsapp">🛡️ مشاركة الأمان</button>
+            <button class="btn-help" id="btnOpenHelp">🤝 تضامن / طاكسي</button>
         </div>
     </div>
 
-    <!-- نافذة مخطط الرحلات ودليل الوجهات -->
+    <!-- نافذة مخطط الرحلات الذكي + بطاقة إرتياح -->
     <div class="modal" id="guideModal">
         <div class="modal-card">
-            <h2>🧭 مخطط الرحلات الذكي (منين لـ فين؟)</h2>
+            <h2>🧭 مخطط الرحلات الذكي (عربي / Français)</h2>
             <div class="planner-box">
-                <input type="text" id="fromInput" placeholder="منين راك خارج؟ (مثلاً: سلا الجديدة، تمارة...)">
-                <input type="text" id="toInput" placeholder="فين باغي تمشي؟ (مثلاً: أكدال، الحي الجامعي...)">
-                <button class="btn-main" id="btnPlanTrip" style="width:100%; margin-bottom:8px;">لقى ليا أسرع طوبيس 🔍</button>
+                <div class="planner-row">
+                    <input type="text" id="fromInput" list="stopsDatalist" placeholder="منين راك خارج؟ (Départ: تامسنا، Agdal...)">
+                    <button class="mini-action-btn" id="btnUseMyPos" title="استعمل موقعي الحالي">📍</button>
+                </div>
+                <div class="planner-row">
+                    <input type="text" id="toInput" list="stopsDatalist" placeholder="فين باغي تمشي؟ (Arrivée: العرفان، Bab El Had...)">
+                    <button class="mini-action-btn" id="btnSwapTrip" title="اقلب الانطلاق والوجهة">⇅</button>
+                </div>
+                <datalist id="stopsDatalist"></datalist>
+
+                <div class="quick-chips" id="quickStopsChips">
+                    <button type="button" class="chip-btn" data-fill="تامسنا (Tamesna)">تامسنا / Tamesna</button>
+                    <button type="button" class="chip-btn" data-fill="باب الأحد (Bab El Had)">باب الأحد / Bab El Had</button>
+                    <button type="button" class="chip-btn" data-fill="أكدال (Agdal)">أكدال / Agdal</button>
+                    <button type="button" class="chip-btn" data-fill="حي الرياض (Hay Riad)">حي الرياض / Hay Riad</button>
+                    <button type="button" class="chip-btn" data-fill="الحي الجامعي العرفان (Al Irfane)">العرفان / Al Irfane</button>
+                    <button type="button" class="chip-btn" data-fill="سوق الجملة تمارة (Témara)">تمارة / Témara</button>
+                    <button type="button" class="chip-btn" data-fill="سلا المدينة (Salé Ville)">سلا / Salé</button>
+                    <button type="button" class="chip-btn" data-fill="سلا الجديدة (Sala Al Jadida)">سلا الجديدة</button>
+                </div>
+
+                <button class="btn-main" id="btnPlanTrip" style="width:100%; margin-bottom:8px;">لقى ليا أحسن مسار 🔍</button>
                 <div id="plannerResult" class="planner-result"></div>
             </div>
-            <div style="font-size:12px; font-weight:bold; color:#0284c7; margin: 8px 0 6px;">📌 وجهات سريعة:</div>
-            <div class="modal-scroll" style="max-height: 30vh;">
-                <button class="dest-item" data-goto="6">🛒 سوق الجملة تمارة / أكدال (خط 6 - 6,5 د)</button>
-                <button class="dest-item" data-goto="7">🏢 حي الرياض / تمارة (خط 7 - 6,5 د)</button>
-                <button class="dest-item" data-goto="34">🎓 الحي الجامعي العرفان / تمارة (خط 34 - 6,5 د)</button>
-                <button class="dest-item" data-goto="24U">🏛️ جامعة محمد الخامس سلا (خط 24U - 5,5 د)</button>
-                <button class="dest-item" data-goto="201">💻 تكنوبوليس / زردال (خط 201 - 5,5 د)</button>
-                <button class="dest-item" data-goto="33">🏖️ شاطئ القصبة الصخيرات / الهرهورة (خط 33 - 6,5 د)</button>
-                <button class="dest-item" data-goto="8">🌳 عين عودة / باب الأحد (خط 8 - 6,5 د)</button>
-                <button class="dest-item" data-goto="9">🛍️ أكدال / القرية سلا (خط 9 - 5,5 د)</button>
+
+            <div class="irtiyah-box">
+                💳 <b>بطاقة الاشتراك إرتياح (Irtiyah):</b> للطلبة والتلاميذ بـ 150 درهم/الشهر (الوكالات: باب الأحد، حي الرياض، سلا المدينة، تمارة).
+            </div>
+
+            <div style="font-size:12px; font-weight:bold; color:#0284c7; margin: 8px 0 6px;">📌 خطوط سريعة (طوبيسات + طرام):</div>
+            <div class="modal-scroll" style="max-height: 22vh;">
+                <button class="dest-item" data-goto="301">🏘️ تامسنا ⇄ باب الأحد الرباط (خط 301 - 6,5 د)</button>
+                <button class="dest-item" data-goto="304">🏘️ تامسنا ⇄ سوق الجملة تمارة (خط 304 - 5,5 د)</button>
+                <button class="dest-item" data-goto="T1">🚊 طرامواي T1: حي كريمة سلا ⇄ مدينة العرفان (6 د)</button>
+                <button class="dest-item" data-goto="T2">🚊 طرامواي T2: مولاي إسماعيل سلا ⇄ مستشفى مولاي يوسف (6 د)</button>
+                <button class="dest-item" data-goto="6">🛒 سوق الجملة تمارة ⇄ باب الأحد (خط 6 - 6,5 د)</button>
+                <button class="dest-item" data-goto="34">🎓 الحي الجامعي العرفان ⇄ تمارة (خط 34 - 6,5 د)</button>
+                <button class="dest-item" data-goto="24U">🏛️ جامعة محمد الخامس سلا ⇄ باب شالة (خط 24U - 5,5 د)</button>
+                <button class="dest-item" data-goto="201">💻 تكنوبوليس ⇄ زردال (خط 201 - 5,5 د)</button>
             </div>
             <button class="close-modal">إغلاق</button>
         </div>
     </div>
 
-    <!-- نافذة مساعدة الناس والمفقودات الحية -->
+    <!-- نافذة التضامن، تقاسم الطاكسي، والمفقودات الحية -->
     <div class="modal" id="helpModal">
         <div class="modal-card">
-            <h2>🤝 ركن التضامن ومساعدة الركاب (مباشر)</h2>
+            <h2>🤝 ركن التضامن، تقاسم الطريق والمفقودات</h2>
             <div class="quick-help-grid">
+                <button class="q-help-btn" data-prefix="🚕 تقاسم طاكسي: ">🚕 تقاسم طاكسي</button>
                 <button class="q-help-btn" data-prefix="🎒 مفقودات: ">🎒 نسيت أمانة</button>
                 <button class="q-help-btn" data-prefix="❓ سؤال طريق: ">❓ سؤال طريق</button>
                 <button class="q-help-btn" data-prefix="🚨 عطل طوبيس: ">🚨 طوبيس عطلان</button>
-                <button class="q-help-btn" data-prefix="♿ أولوية/مساعدة: ">♿ طلب مساعدة</button>
             </div>
-            <input type="text" id="helpLineInput" placeholder="رقم الخط (مثلاً: 6 أو 306 أو 21)">
-            <textarea id="helpMsgInput" rows="2" placeholder="كتب التفاصيل هنا (مثلاً: نسيت ساك كحل فـ خط 6...)"></textarea>
+            <input type="text" id="helpLineInput" placeholder="رقم الخط (مثلاً: 301 أو 6 أو T1)">
+            <textarea id="helpMsgInput" rows="2" placeholder="كتب رسالتك (مثلاً: حنا 2 فـ تامسنا باغيين نكملو طاكسي لـ تمارة...)"></textarea>
             <button class="btn-main" id="btnPublishHelp" style="width:100%; margin-bottom:10px;">نشر النداء للجميع 📢</button>
             <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:6px;">📋 آخر نداءات الركاب (تحديث حي):</div>
             <div class="help-feed" id="helpFeed">جاري تحميل النداءات...</div>
@@ -106,11 +140,59 @@
         </div>
     </div>
 
-    <!-- مكتبات الخريطة + Firebase SDK -->
+    <!-- نافذة تصحيح إحداثيات محطة من أرض الواقع -->
+    <div class="modal" id="calibrateModal">
+        <div class="modal-card">
+            <h2>🎯 تصحيح موقع محطة من أرض الواقع</h2>
+            <p style="font-size:12px; color:#475569; margin-bottom:8px;">
+                إلى كنتي واقف دابا تحت البلاكة ديال شي محطة فـ <b>الخط <span id="calLineLabel">301</span></b>، اختارها وورك باش نثبتو موقعها الحقيقي بالمتر عند كاع المستخدمين:
+            </p>
+            <select id="calStopSelect" class="cal-select"></select>
+            <button class="btn-main" id="btnSaveCalibrate" style="width:100%; margin-bottom:6px;">📍 ثبت موقعي الحالي كإحداثيات المحطة (+20 نقطة)</button>
+            <button class="close-modal">إلغاء</button>
+        </div>
+    </div>
+
+    <!-- نافذة حول التطبيق، المبرمج، والتواصل مع العملاء -->
+    <div class="modal" id="aboutModal">
+        <div class="modal-card">
+            <h2>ℹ️ حول تطبيق "طوبيسي"</h2>
+            <div class="dev-card">
+                <div class="dev-badge">👨‍💻 تصميم وتطوير</div>
+                <h3 style="font-size:15px; margin:4px 0;">Marouan Mahboub (مروان محبوب)</h3>
+                <p style="font-size:12px; opacity:0.85;">مطور تطبيقات الويب والموبايل — الرباط / تامسنا، المغرب 🇲🇦</p>
+            </div>
+
+            <div class="contact-section">
+                <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">📞 خدمة المستخدمين والتواصل المباشر:</div>
+                <a href="https://wa.me/212634442006?text=السلام%20سي%20مروان،%20بخصوص%20تطبيق%20طوبيسي:" target="_blank" class="contact-link wa-link">
+                    💬 تواصل عبر واتساب: 0634-442006
+                </a>
+                <a href="mailto:marwanmahboub77@gmail.com?subject=تطبيق%20طوبيسي" class="contact-link mail-link">
+                    ✉️ البريد الإلكتروني: marwanmahboub77@gmail.com
+                </a>
+                <button type="button" class="contact-link share-app-link" id="btnShareAppLink">
+                    📲 شارك رابط التطبيق مع صحابك
+                </button>
+            </div>
+
+            <div style="margin-top:8px;">
+                <div style="font-size:12px; font-weight:bold; margin-bottom:4px;">💡 عندك اقتراح أو خط ناقص؟ صيفطو للمبرمج:</div>
+                <textarea id="feedbackInput" rows="2" placeholder="كتب رسالتك أو ملاحظتك هنا..."></textarea>
+                <button class="btn-main" id="btnSendFeedback" style="width:100%; margin-bottom:6px;">إرسال للمطور 📩</button>
+            </div>
+
+            <p style="font-size:10.5px; color:#64748b; text-align:center; margin-top:6px; line-height:1.4;">
+                تطبيق "طوبيسي" مبادرة مجتمعية مستقلة لتسهيل التنقل في الرباط، سلا، تمارة وتامسنا، ولا يتبع رسمياً لشركة ALSA أو شركة الطرامواي.
+            </p>
+            <button class="close-modal">إغلاق</button>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=12"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
