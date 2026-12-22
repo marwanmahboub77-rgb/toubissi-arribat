@@ -1087,3 +1087,7 @@ body.dark .points-pill {
     cursor: pointer;
     margin-top: 6px;
 }
+#termsModal {
+    z-index: 10005 !important;
+    background: rgba(2, 6, 23, 0.85) !important;
+}
