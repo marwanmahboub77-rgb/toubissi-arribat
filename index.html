@@ -8,7 +8,7 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0284c7" id="themeMeta">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=17" />
+    <link rel="stylesheet" href="style.css?v=18" />
     <script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
 </head>
 <body class="mode-city auth-locked">
@@ -89,6 +89,16 @@
     <!-- شريط وضع التوفير -->
     <div id="liteTimeline" class="lite-timeline" style="display:none;"></div>
 
+    <!-- بانر تثبيت التطبيق (PWA Install Banner) -->
+    <div id="installBanner" class="install-banner" style="display:none;">
+        <div style="flex:1; min-width:0;">
+            <div style="font-size:12.5px; font-weight:800;">📲 ثبّت تطبيق طوبيسي</div>
+            <div id="installBannerHint" style="font-size:11px; color:var(--muted);">وصول سريع من الشاشة الرئيسية وخدمة أخف.</div>
+        </div>
+        <button type="button" id="btnInstallApp" class="btn-main" style="grid-column:auto; padding:8px 12px; font-size:12px;">تثبيت</button>
+        <button type="button" id="btnDismissInstall" class="drawer-close" style="width:28px; height:28px; font-size:13px;">✕</button>
+    </div>
+
     <!-- اللوحة السفلية القابلة للطي (Bottom Sheet) -->
     <div class="bottom-sheet collapsed" id="bottomSheet">
         <div class="sheet-handle-wrap" id="sheetHandle">
@@ -133,8 +143,8 @@
         </div>
     </div>
 
-    <!-- واجهة الدخول والترحيب اللولة (Auth Gate) -->
-    <div class="modal gate-open" id="welcomeModal">
+    <!-- واجهة الدخول والترحيب اللولة (Auth Gate) — ثابتة وما تختفيش بزربة -->
+    <div class="modal gate-open" id="welcomeModal" style="display:flex;">
         <div class="modal-card" style="text-align:center;">
             <div class="welcome-hero" style="margin-bottom:4px;">
                 <dotlottie-player
@@ -153,9 +163,35 @@
             <button type="button" class="btn-main" id="btnWelcomeGoogle" style="width:100%; margin-bottom:8px; background:#0284c7;" data-i18n="googleSignIn">
                 🔐 تسجيل الدخول بـ Google
             </button>
-            <button type="button" class="close-modal" id="btnWelcomeGuest" data-i18n="welcomeGuest">
+            <button type="button" class="close-modal" id="btnWelcomeGuest" style="margin-bottom:10px;" data-i18n="welcomeGuest">
                 ابدأ التصفح كزائر 🚀
             </button>
+
+            <!-- الموافقة على شروط الاستخدام والخصوصية تحت تسجيل الدخول -->
+            <label class="terms-consent" style="display:flex; align-items:flex-start; gap:8px; text-align:start; font-size:12px; color:var(--muted); margin:6px 0 0; cursor:pointer; line-height:1.5;">
+                <input type="checkbox" id="acceptTermsCheckbox" style="margin-top:3px; width:16px; height:16px; flex-shrink:0; accent-color:#0284c7;">
+                <span>
+                    هل قرأت ووافقت على
+                    <button type="button" id="btnOpenTermsModal" style="background:none; border:none; color:#0284c7; font-weight:700; text-decoration:underline; padding:0; cursor:pointer; font-size:12px;">
+                        شروط الاستخدام وسياسة الخصوصية
+                    </button>
+                    الخاصة بتطبيق طوبيسي؟
+                </span>
+            </label>
+        </div>
+    </div>
+
+    <!-- نافذة شروط الاستخدام وسياسة الخصوصية -->
+    <div class="modal" id="termsModal">
+        <div class="modal-card" style="text-align:start;">
+            <h2>📜 شروط الاستخدام وسياسة الخصوصية</h2>
+            <p style="font-size:12.5px; line-height:1.7; color:var(--muted); margin-bottom:12px;">
+                • <b>طوبيسي</b> مبادرة مجتمعية مستقلة لتتبع حافلات ألزا والطرامواي في الرباط، سلا، تمارة وتامسنا، ولا يتبع رسمياً لأي جهة.<br>
+                • مشاركة الموقع الجغرافي (GPS) اختيارية وتُستعمل فقط أثناء تفعيل "أنا راكب دابا" أو تصحيح موقع محطة.<br>
+                • البلاغات حول الازدحام أو مراقبي التذاكر يشاركها المستخدمون وقد لا تكون دقيقة 100%.<br>
+                • باستعمالك للتطبيق، فإنك تلتزم بنشر معلومات صحيحة ومحترمة.
+            </p>
+            <button type="button" class="close-modal" data-i18n="close">إغلاق</button>
         </div>
     </div>
 
@@ -280,7 +316,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="app.js?v=17"></script>
+    <script src="app.js?v=18"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
