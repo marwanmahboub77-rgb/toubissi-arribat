@@ -4,7 +4,7 @@ const firebaseConfig = {
     authDomain: "toubisiarribat.firebaseapp.com",
     databaseURL: "https://toubisiarribat-default-rtdb.europe-west1.firebasedatabase.app",
     projectId: "toubisiarribat",
-    storageBucket: "toubisiarribat.firebasedatabase.app",
+    storageBucket: "toubisiarribat.firebasestorage.app",
     messagingSenderId: "792865038236",
     appId: "1:792865038236:web:7f5690345f08b068ec3259",
     measurementId: "G-WLJE99248D"
@@ -148,6 +148,9 @@ function applyLanguage(lang) {
     const shareBtn = document.getElementById('shareBtn');
     shareBtn.innerText = sharing ? dict.stopShareBtn : dict.shareBtn;
     updateRankBadge();
+
+    renderLineButtons(document.getElementById('lineSearch').value);
+    selectLine(activeLine);
 }
 
 document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -191,8 +194,19 @@ function addPoints(pts) {
     updateRankBadge();
 }
 
-// 2. إعداد الخريطة + 3 طبقات (شوارع / قمر صناعي حقيقي / هجين)
-const map = L.map('map', { zoomControl: false }).setView([33.9650, -6.8650], 11);
+// 2. إعداد الخريطة مقيدة في جهة الرباط - سلا - تمارة - تامسنا فقط + 3 طبقات
+const rabatBounds = L.latLngBounds(
+    [33.74, -7.12], // جنوب غرب (تحت الصخيرات وتامسنا)
+    [34.18, -6.62]  // شمال شرق (فوق بوقنادل وسلا الجديدة)
+);
+
+const map = L.map('map', {
+    zoomControl: false,
+    maxBounds: rabatBounds,
+    maxBoundsViscosity: 1.0, // كيمنع الخروج على الحدود
+    minZoom: 10,             // ما كيخليش بنادم يبعد يشوف العالم كامل
+    maxZoom: 19
+}).setView([33.9650, -6.8650], 11);
 
 const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap',
@@ -644,8 +658,14 @@ function renderLineButtons(filterText = '') {
             const btn = document.createElement('button');
             btn.className = 'line-btn' + (code === activeLine ? ' active' : '') + (isFav ? ' fav-line' : '') + (line.isTram ? ' tram-line' : '');
             btn.dataset.line = code;
-            const destShort = line.title.split('⇄')[1].trim();
-            btn.innerText = `${isFav ? '⭐ ' : ''}${line.isTram ? '🚊 ' + code : 'خط ' + code} (${destShort})`;
+
+            const isAr = currentLang === 'ar';
+            const prefix = line.isTram ? '🚊 ' + code : (currentLang === 'fr' ? 'Ligne ' + code : (currentLang === 'en' ? 'Line ' + code : 'خط ' + code));
+            const destShort = isAr
+                ? line.title.split('⇄')[1].trim()
+                : (line.stops[line.stops.length - 1].fr || line.title.split('⇄')[1].trim());
+            btn.innerText = `${isFav ? '⭐ ' : ''}${prefix} (${destShort})`;
+
             btn.addEventListener('click', () => { isReversed = false; selectLine(code); });
             linesBar.appendChild(btn);
         }
@@ -698,12 +718,13 @@ function checkStopAlarm(currentLatLng) {
 
 function renderLiteTimeline(stops, activeIdx = 0) {
     const container = document.getElementById('liteTimeline');
+    const isAr = currentLang === 'ar';
     container.innerHTML = `<div style="font-size:12px; font-weight:bold; margin-bottom:10px; color:var(--primary);">⚡ Lite Mode:</div>` +
         stops.map((s, idx) => `
             <div class="lite-step ${idx === activeIdx ? 'bus-here' : ''}">
                 <div>
-                    <div style="font-weight:bold; font-size:13px;">${idx + 1}. ${s.n} ${idx === activeIdx ? '🚌' : ''}</div>
-                    <div style="font-size:11px; opacity:0.75;">${s.fr}</div>
+                    <div style="font-weight:bold; font-size:13px;">${idx + 1}. ${isAr ? s.n : s.fr} ${idx === activeIdx ? '🚌' : ''}</div>
+                    <div style="font-size:11px; opacity:0.75;">${isAr ? s.fr : s.n}</div>
                 </div>
             </div>
         `).join('');
@@ -761,7 +782,7 @@ function subscribeToLineFirebase(code) {
         } else {
             hasRealLiveBus = false;
             etaEl.classList.remove('live-active');
-            etaEl.innerText = `${Math.floor(Math.random() * 5) + 2} دق`;
+            etaEl.innerText = `${Math.floor(Math.random() * 5) + 2} ${currentLang === 'ar' ? 'دق' : 'min'}`;
             if (busMarker && !map.hasLayer(busMarker)) busMarker.addTo(map);
         }
     });
@@ -785,24 +806,30 @@ function selectLine(code) {
     const info = allAlsaLines[code];
     applySmartTheme(info.type || 'city');
 
+    const isAr = currentLang === 'ar';
     const currentStops = isReversed ? [...info.stops].reverse() : info.stops;
-    const parts = info.title.split('⇄');
-    const displayTitle = isReversed ? `${parts[1].trim()} ⇄ ${parts[0].trim()}` : info.title;
+    const firstStopName = isAr ? currentStops[0].n : currentStops[0].fr;
+    const lastStopName = isAr ? currentStops[currentStops.length - 1].n : currentStops[currentStops.length - 1].fr;
+    const displayTitle = `${firstStopName} ⇄ ${lastStopName}`;
+    const lineLabel = info.isTram
+        ? (isAr ? `🚊 طرامواي ${code}: ` : `🚊 Tram ${code}: `)
+        : (currentLang === 'fr' ? `Ligne ${code}: ` : (currentLang === 'en' ? `Line ${code}: ` : `الخط ${code}: `));
     const hr = new Date().getHours();
     const serviceStatus = (hr >= 23 || hr < 6) ? ' • 🔴 06:00-22:30' : ' • 🟢 ON';
 
     document.getElementById('btnFav').innerText = favorites.includes(code) ? '⭐' : '☆';
-    document.getElementById('lineName').innerText = `${info.isTram ? '' : code + ': '}${displayTitle}`;
+    document.getElementById('lineName').innerText = `${lineLabel}${displayTitle}`;
     document.getElementById('lineMeta').innerText = `${info.price} DH${serviceStatus}`;
-    document.getElementById('etaVal').innerText = `${Math.floor(Math.random() * 5) + 2} دق`;
-    document.getElementById('alertText').innerText = `📢 ${currentStops.map(s => s.n).join(' ➔ ')}`;
+    document.getElementById('etaVal').innerText = `${Math.floor(Math.random() * 5) + 2} ${isAr ? 'دق' : 'min'}`;
+    document.getElementById('alertText').innerText = `📢 ${currentStops.map(s => isAr ? s.n : s.fr).join(' ➔ ')}`;
 
     const stopsContainer = document.getElementById('stopsList');
     stopsContainer.innerHTML = '';
     currentStops.forEach((s, i) => {
         const tag = document.createElement('span');
         tag.className = 'stop-tag';
-        tag.innerText = `${i + 1}. ${s.n}`;
+        const sLabel = isAr ? s.n : s.fr;
+        tag.innerText = `${i + 1}. ${sLabel}`;
         tag.addEventListener('click', () => {
             document.querySelectorAll('.stop-tag').forEach(el => el.classList.remove('alarm-set'));
             if (alarmStop && alarmStop.n === s.n) {
@@ -810,7 +837,7 @@ function selectLine(code) {
             } else {
                 alarmStop = s;
                 tag.classList.add('alarm-set');
-                tag.innerText = `🔔 ${i + 1}. ${s.n}`;
+                tag.innerText = `🔔 ${i + 1}. ${sLabel}`;
             }
         });
         stopsContainer.appendChild(tag);
@@ -823,7 +850,7 @@ function selectLine(code) {
     stopMarkers = [];
 
     currentStops.forEach(s => {
-        const m = L.marker(s.c, { icon: stopIcon }).addTo(map).bindPopup(`<b>${s.n}</b><br><small>${s.fr}</small><br>${code}`);
+        const m = L.marker(s.c, { icon: stopIcon }).addTo(map).bindPopup(`<b>${isAr ? s.n : s.fr}</b><br><small>${isAr ? s.fr : s.n}</small><br>${code}`);
         stopMarkers.push(m);
     });
 
@@ -946,7 +973,7 @@ document.getElementById('btnNearMe').addEventListener('click', () => {
             selectLine(bestLine);
             map.setView(closest.c, 15);
             const distText = minDist > 1000 ? `${(minDist / 1000).toFixed(1)} km` : `${Math.round(minDist)} m`;
-            document.getElementById('alertText').innerText = `📍 ${closest.n} (${distText}) — ${bestLine}`;
+            document.getElementById('alertText').innerText = `📍 ${currentLang === 'ar' ? closest.n : closest.fr} (${distText}) — ${bestLine}`;
         }
     }, () => alert('Enable GPS!'));
 });
@@ -1006,7 +1033,7 @@ document.getElementById('btnPlanTrip').addEventListener('click', () => {
     if (directMatches.length > 0) {
         resBox.innerHTML = directMatches.map(m => `
             <div style="margin-bottom:6px; padding-bottom:6px; border-bottom:1px dashed #86efac;">
-                ✅ <b>${m.code}:</b> ${m.line.title} (${m.line.price} DH)
+                ✅ <b>${m.code}:</b> ${currentLang === 'ar' ? m.line.title : m.line.fr} (${m.line.price} DH)
                 <button onclick="document.getElementById('guideModal').style.display='none'; selectLine('${m.code}')" style="background:#16a34a;color:white;border:none;padding:3px 9px;border-radius:6px;font-weight:bold;cursor:pointer;">🗺️</button>
             </div>
         `).join('');
@@ -1092,5 +1119,3 @@ darkBtn.addEventListener('click', () => {
 
 // تشغيل التطبيق
 applyLanguage(currentLang);
-renderLineButtons();
-selectLine('301');
