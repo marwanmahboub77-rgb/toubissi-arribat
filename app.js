@@ -21,7 +21,7 @@ if (!myUserId) {
     localStorage.setItem('toubissi_uid', myUserId);
 }
 
-// نظام الترحيب وتسجيل الدخول بـ Google
+// نظام الترحيب وقفل السيت قبل الدخول (Auth Gate)
 const welcomeModal = document.getElementById('welcomeModal');
 const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
 const btnWelcomeGoogle = document.getElementById('btnWelcomeGoogle');
@@ -31,11 +31,19 @@ const userAvatar = document.getElementById('userAvatar');
 const userNameEl = document.getElementById('userName');
 const btnSignOut = document.getElementById('btnSignOut');
 
+function setAuthGate(locked) {
+    document.body.classList.toggle('auth-locked', locked);
+    if (welcomeModal) {
+        welcomeModal.classList.toggle('gate-open', locked);
+        welcomeModal.style.display = locked ? 'flex' : 'none';
+    }
+}
+
 function handleGoogleLogin() {
     auth.signInWithPopup(googleProvider).then((result) => {
         if (result.user) {
             localStorage.setItem('toubissi_welcomed', '1');
-            if (welcomeModal) welcomeModal.style.display = 'none';
+            setAuthGate(false);
         }
     }).catch((err) => {
         console.warn("Google Sign-In error:", err.message);
@@ -48,42 +56,40 @@ if (btnWelcomeGoogle) btnWelcomeGoogle.addEventListener('click', handleGoogleLog
 if (btnWelcomeGuest) {
     btnWelcomeGuest.addEventListener('click', () => {
         localStorage.setItem('toubissi_welcomed', '1');
-        if (welcomeModal) welcomeModal.style.display = 'none';
+        auth.signInAnonymously().catch(() => {});
+        setAuthGate(false);
     });
 }
 if (btnSignOut) {
     btnSignOut.addEventListener('click', () => {
         auth.signOut().then(() => {
-            auth.signInAnonymously().catch(() => {});
+            closeDrawer();
+            setAuthGate(true);
         });
     });
 }
 
 auth.onAuthStateChanged((user) => {
-    if (user) {
+    if (user && !user.isAnonymous) {
         myUserId = user.uid;
         localStorage.setItem('toubissi_uid', myUserId);
-        if (!user.isAnonymous) {
-            if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'none';
-            if (userProfileCard) userProfileCard.style.display = 'flex';
-            if (userAvatar) userAvatar.src = user.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.displayName || 'U');
-            if (userNameEl) userNameEl.innerText = `أهلاً ${user.displayName || 'مسافر'} 👋`;
-            if (welcomeModal) welcomeModal.style.display = 'none';
-        } else {
-            if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'block';
-            if (userProfileCard) userProfileCard.style.display = 'none';
-        }
-    } else {
-        auth.signInAnonymously().catch((err) => console.warn("Auth warning:", err.message));
+        if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'none';
+        if (userProfileCard) userProfileCard.style.display = 'flex';
+        if (userAvatar) userAvatar.src = user.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.displayName || 'U');
+        if (userNameEl) userNameEl.innerText = `أهلاً ${user.displayName || 'مسافر'} 👋`;
+        setAuthGate(false);
+    } else if (user && user.isAnonymous && localStorage.getItem('toubissi_welcomed') === '1') {
+        myUserId = user.uid;
+        localStorage.setItem('toubissi_uid', myUserId);
         if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'block';
         if (userProfileCard) userProfileCard.style.display = 'none';
+        setAuthGate(false);
+    } else {
+        if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'block';
+        if (userProfileCard) userProfileCard.style.display = 'none';
+        setAuthGate(true);
     }
 });
-
-// إظهار نافذة الترحيب أول مرة فقط
-if (!localStorage.getItem('toubissi_welcomed') && welcomeModal) {
-    welcomeModal.style.display = 'flex';
-}
 
 // نظام الترجمة الكامل (العربية / Français / English)
 const i18n = {
@@ -91,7 +97,7 @@ const i18n = {
         brand: 'طوبيسي',
         helloBubble: 'هيلوو!',
         welcomeTitle: 'مرحباً بك في طوبيسي!',
-        welcomeDesc: 'دليلك المباشر لتتبع حافلات ألزا والطرامواي في الرباط، سلا، تمارة وتامسنا مع حالة الازدحام والرادار الحي.',
+        welcomeDesc: 'سجّل الدخول باش تفتح الخريطة وتتبع حافلات ألزا والطرامواي في الرباط، سلا، تمارة وتامسنا مباشرة.',
         welcomeGuest: 'ابدأ التصفح كزائر 🚀',
         googleSignIn: '🔐 تسجيل الدخول بـ Google',
         signOut: 'تسجيل الخروج',
@@ -153,7 +159,7 @@ const i18n = {
         brand: 'Toubissi',
         helloBubble: 'Salut !',
         welcomeTitle: 'Bienvenue sur Toubissi !',
-        welcomeDesc: 'Votre guide en direct pour suivre les bus ALSA et le Tramway à Rabat, Salé, Témara et Tamesna.',
+        welcomeDesc: 'Connectez-vous pour ouvrir la carte et suivre les bus ALSA et le Tramway à Rabat, Salé, Témara et Tamesna.',
         welcomeGuest: 'Continuer en tant qu\'invité 🚀',
         googleSignIn: '🔐 Connexion avec Google',
         signOut: 'Déconnexion',
@@ -215,7 +221,7 @@ const i18n = {
         brand: 'Toubissi',
         helloBubble: 'Hello!',
         welcomeTitle: 'Welcome to Toubissi!',
-        welcomeDesc: 'Your live guide to track ALSA buses and Tramway across Rabat, Salé, Témara, and Tamesna.',
+        welcomeDesc: 'Sign in to unlock the map and track ALSA buses and Tramway across Rabat, Salé, Témara, and Tamesna.',
         welcomeGuest: 'Continue as Guest 🚀',
         googleSignIn: '🔐 Sign in with Google',
         signOut: 'Sign Out',
@@ -822,6 +828,7 @@ function renderLineButtons(filterText = '') {
             const btn = document.createElement('button');
             btn.className = 'line-btn' + (code === activeLine ? ' active' : '') + (isFav ? ' fav-line' : '') + (line.isTram ? ' tram-line' : '');
             btn.dataset.line = code;
+            btn.style.flexShrink = '0';
 
             const isAr = currentLang === 'ar';
             const prefix = line.isTram ? '🚊 ' + code : (currentLang === 'fr' ? 'Ligne ' + code : (currentLang === 'en' ? 'Line ' + code : 'خط ' + code));
