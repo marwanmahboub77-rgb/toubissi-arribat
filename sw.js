@@ -1,9 +1,9 @@
-const CACHE_NAME = 'toubissi-v14';
+const CACHE_NAME = 'toubissi-v18';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
-    './style.css?v=14',
-    './app.js?v=14',
+    './style.css?v=18',
+    './app.js?v=18',
     './manifest.json'
 ];
 
@@ -17,40 +17,27 @@ self.addEventListener('install', (event) => {
     );
 });
 
-// مسح الكاش القديم (v13 واللي قبلو) أوتوماتيكياً
+// مسح الكاش القديم (v17 واللي قبلو) أوتوماتيكياً
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
             return Promise.all(
-                keys.map((key) => {
-                    if (key !== CACHE_NAME) {
-                        return caches.delete(key);
-                    }
-                })
+                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
             );
         }).then(() => self.clients.claim())
     );
 });
 
-// جلب البيانات من الأنترنت أولاً (Network First) باش ديما يبان آخر تحديث
+// جلب الملفات (Network First لملفات التطبيق باش ديما تاخد آخر نسخة)
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
-
     event.respondWith(
         fetch(event.request)
-            .then((networkResponse) => {
-                // حفظ نسخة جديدة فـ الكاش إذا كانت الإستجابة صحيحة
-                if (networkResponse && networkResponse.status === 200) {
-                    const responseClone = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(event.request, responseClone);
-                    });
-                }
-                return networkResponse;
+            .then((res) => {
+                const clone = res.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                return res;
             })
-            .catch(() => {
-                // إلا ما كانش الأنترنت، جبد من الكاش
-                return caches.match(event.request);
-            })
+            .catch(() => caches.match(event.request))
     );
 });
