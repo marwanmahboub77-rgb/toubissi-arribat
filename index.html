@@ -8,38 +8,8 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0284c7" id="themeMeta">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=15" />
-    <style>
-        @keyframes waveHand {
-            0%, 100% { transform: rotate(0deg); }
-            20% { transform: rotate(18deg); }
-            40% { transform: rotate(-12deg); }
-            60% { transform: rotate(18deg); }
-            80% { transform: rotate(-6deg); }
-        }
-        .welcome-hero {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .wave-emoji {
-            font-size: 46px;
-            display: inline-block;
-            animation: waveHand 1.6s infinite;
-            transform-origin: 70% 70%;
-        }
-        .hello-bubble {
-            background: #0284c7;
-            color: #ffffff;
-            padding: 5px 12px;
-            border-radius: 14px;
-            font-size: 14px;
-            font-weight: bold;
-            box-shadow: 0 3px 8px rgba(2,132,199,0.25);
-        }
-    </style>
+    <link rel="stylesheet" href="style.css?v=16" />
+    <script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
 </head>
 <body class="mode-city">
 
@@ -163,13 +133,18 @@
         </div>
     </div>
 
-    <!-- نافذة الترحيب (Welcome Modal) بالرسومي المتحرك و هيلوو! -->
+    <!-- نافذة الترحيب (Welcome Modal) بـ الرسوم المتحرك من LottieFiles -->
     <div class="modal" id="welcomeModal">
         <div class="modal-card" style="text-align:center;">
-            <div class="welcome-hero">
-                <span class="wave-emoji">👋</span>
-                <span style="font-size:44px;">🚌</span>
-                <span class="hello-bubble" data-i18n="helloBubble">هيلوو!</span>
+            <div class="welcome-hero" style="margin-bottom:4px;">
+                <dotlottie-player
+                    src="https://lottie.host/ee50cd23-c95a-43c0-90de-7cbbdef35709/eP3YSImfGt.lottie"
+                    background="transparent"
+                    speed="1"
+                    style="width: 190px; height: 190px; margin: 0 auto;"
+                    loop
+                    autoplay
+                ></dotlottie-player>
             </div>
             <h2 style="text-align:center;" data-i18n="welcomeTitle">مرحباً بك في طوبيسي!</h2>
             <p style="font-size:13px; color:#475569; margin-bottom:14px; line-height:1.5;" data-i18n="welcomeDesc">
@@ -305,7 +280,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="app.js?v=15"></script>
+    <script src="app.js?v=16"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
