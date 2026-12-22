@@ -2,40 +2,84 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>طوبيسي - الرباط سلا تمارة تامسنا</title>
+    <meta name="description" content="طوبيسي - تتبع مسارات ومحطات حافلات ألزا والطرامواي في الرباط وسلا وتمارة وتامسنا مباشرة مع حالة الازدحام.">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0284c7" id="themeMeta">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=13" />
+    <link rel="stylesheet" href="style.css?v=14" />
 </head>
 <body class="mode-city">
 
-    <header>
-        <div class="brand">🚌 طوبيسي <span class="badge">LIVE</span></div>
-        <div class="header-actions">
-            <span class="points-pill" id="userRankBadge" title="رتبتك ونقاطك">👑 0</span>
-            <button class="radar-btn" id="btnRadar" title="كاع الطوبيسات الحية">👁️ الرادار</button>
-            <button class="icon-btn" id="btnNearMe">📍 قريب</button>
-            <button class="guide-btn" id="btnGuide">🧭 فين نمشي؟</button>
-            <button class="dark-btn" id="btnLiteMode" title="وضع التوفير">⚡</button>
-            <button class="dark-btn" id="btnDarkMode" title="الوضع الليلي">🌙</button>
-            <button class="dark-btn" id="btnAbout" title="حول التطبيق والمبرمج">ℹ️</button>
-        </div>
-    </header>
+    <!-- الخريطة شادة الشاشة كاملة -->
+    <div id="map"></div>
 
-    <div class="search-bar">
-        <input type="text" id="lineSearch" placeholder="🔍 قلب برقم الخط (301، 6، T1...) أو الحي (Tamesna، أكدال، Salé، تمارة...)">
+    <!-- الشريط العلوي العائم (خفيف ونقي) -->
+    <div class="floating-top">
+        <button class="fab-menu" id="btnOpenDrawer" title="القائمة">☰</button>
+        <div class="floating-search">
+            <input type="text" id="lineSearch" placeholder="🔍 قلب برقم الخط (301، 6، T1...) أو الحي...">
+        </div>
+        <div class="live-pill" id="liveBadge">LIVE</div>
     </div>
 
-    <div class="lines-bar" id="linesBar"></div>
+    <!-- شريط الخطوط الأفقي الخفيف تحت البحث -->
+    <div class="lines-bar floating-lines" id="linesBar"></div>
 
-    <div id="map"></div>
+    <!-- أزرار عائمة على جنب الخريطة (تغيير نوع الخريطة + موقعي) -->
+    <div class="map-controls">
+        <button class="map-fab" id="btnMapType" title="نوع الخريطة (عادية / قمر صناعي)">🛰️</button>
+        <button class="map-fab" id="btnMyLocation" title="موقعي الحالي">🎯</button>
+    </div>
+
+    <!-- قائمة اختيار نوع الخريطة -->
+    <div class="map-type-popover" id="mapTypeMenu" style="display:none;">
+        <button class="map-type-opt active" data-layer="streets" data-i18n="mapStreets">🗺️ خريطة الشوارع</button>
+        <button class="map-type-opt" data-layer="satellite" data-i18n="mapSat">🛰️ قمر صناعي حقيقي</button>
+        <button class="map-type-opt" data-layer="hybrid" data-i18n="mapHybrid">🌍 هجين (شوارع + صور)</button>
+    </div>
+
+    <!-- القائمة الجانبية (Drawer) فيها كاع الميزات -->
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+    <aside class="side-drawer" id="sideDrawer">
+        <div class="drawer-header">
+            <div class="brand">🚌 <span data-i18n="brand">طوبيسي</span> <span class="badge">LIVE</span></div>
+            <button class="drawer-close" id="btnCloseDrawer">✕</button>
+        </div>
+
+        <div class="drawer-rank">
+            <span class="points-pill" id="userRankBadge" title="رتبتك ونقاطك">👑 0 نقطة</span>
+        </div>
+
+        <!-- مبدّل اللغة: العربية / Français / English -->
+        <div class="lang-switcher">
+            <button type="button" class="lang-btn active" data-lang="ar">🇲🇦 عربي</button>
+            <button type="button" class="lang-btn" data-lang="fr">🇫🇷 FR</button>
+            <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+        </div>
+
+        <div class="drawer-menu">
+            <button class="drawer-item" id="btnRadar" data-i18n="radar">👁️ الرادار (كاع الطوبيسات الحية)</button>
+            <button class="drawer-item" id="btnNearMe" data-i18n="nearMe">📍 أقرب خطوط ليا دابا</button>
+            <button class="drawer-item" id="btnGuide" data-i18n="guide">🧭 فين نمشي؟ (مخطط الرحلات)</button>
+            <button class="drawer-item" id="btnOpenHelpDrawer" data-i18n="help">🤝 تضامن / تقاسم طاكسي</button>
+            <hr class="drawer-sep">
+            <button class="drawer-item" id="btnLiteMode" data-i18n="liteMode">⚡ وضع التوفير (Lite Mode)</button>
+            <button class="drawer-item" id="btnDarkMode" data-i18n="darkMode">🌙 الوضع الليلي</button>
+            <button class="drawer-item" id="btnAbout" data-i18n="about">ℹ️ حول التطبيق والمبرمج</button>
+        </div>
+    </aside>
 
     <!-- شريط وضع التوفير (يظهر ملي تفعل ⚡ Lite Mode) -->
     <div id="liteTimeline" class="lite-timeline" style="display:none;"></div>
 
-    <div class="bottom-sheet">
+    <!-- اللوحة السفلية القابلة للطي (Bottom Sheet) -->
+    <div class="bottom-sheet collapsed" id="bottomSheet">
+        <div class="sheet-handle-wrap" id="sheetHandle">
+            <div class="sheet-handle"></div>
+        </div>
+
         <div class="route-header">
             <div class="route-title">
                 <div class="title-row">
@@ -50,39 +94,41 @@
             </div>
         </div>
 
-        <div class="stops-hint">
-            <span>💡 ورك على محطة لتفعيل <b>منبّه الوصول 🔔</b></span>
-            <button class="calibrate-btn" id="btnCalibrateStop" title="صحح موقع محطة من أرض الواقع">🎯 صحح محطة</button>
-        </div>
-        <div class="stops-strip" id="stopsList"></div>
+        <div class="sheet-body">
+            <div class="stops-hint">
+                <span data-i18n="alarmHint">💡 ورك على محطة لتفعيل <b>منبّه الوصول 🔔</b></span>
+                <button class="calibrate-btn" id="btnCalibrateStop" data-i18n="calibrate">🎯 صحح محطة</button>
+            </div>
+            <div class="stops-strip" id="stopsList"></div>
 
-        <div class="crowd-bar">
-            <button class="crowd-btn green" data-crowd="🟢 الطوبيس خاوي وكاينين بلايص">🟢 خاوي</button>
-            <button class="crowd-btn yellow" data-crowd="🟡 الازدحام متوسط">🟡 متوسط</button>
-            <button class="crowd-btn red" data-crowd="🔴 الطوبيس عامر بزاف!">🔴 عامر</button>
-            <button class="crowd-btn blue" data-crowd="👮 كاين مراقب التذاكر (Contrôleur) فهاد الخط!">👮 مراقب</button>
-        </div>
+            <div class="crowd-bar">
+                <button class="crowd-btn green" data-crowd="🟢 الطوبيس خاوي وكاينين بلايص" data-i18n="crowdEmpty">🟢 خاوي</button>
+                <button class="crowd-btn yellow" data-crowd="🟡 الازدحام متوسط" data-i18n="crowdMed">🟡 متوسط</button>
+                <button class="crowd-btn red" data-crowd="🔴 الطوبيس عامر بزاف!" data-i18n="crowdFull">🔴 عامر</button>
+                <button class="crowd-btn blue" data-crowd="👮 كاين مراقب التذاكر (Contrôleur) فهاد الخط!" data-i18n="crowdCtrl">👮 مراقب</button>
+            </div>
 
-        <div class="live-alert-box" id="alertText">📢 حركة السير عادية فهاد الخط.</div>
+            <div class="live-alert-box" id="alertText">📢 حركة السير عادية فهاد الخط.</div>
 
-        <div class="actions-grid">
-            <button class="btn-main" id="shareBtn">📍 أنا راكب دابا (بث موقع الطوبيس)</button>
-            <button class="btn-help" id="btnWhatsapp">🛡️ مشاركة الأمان</button>
-            <button class="btn-help" id="btnOpenHelp">🤝 تضامن / طاكسي</button>
+            <div class="actions-grid">
+                <button class="btn-main" id="shareBtn" data-i18n="shareBtn">📍 أنا راكب دابا (بث موقع الطوبيس)</button>
+                <button class="btn-help" id="btnWhatsapp" data-i18n="safetyBtn">🛡️ مشاركة الأمان</button>
+                <button class="btn-help" id="btnOpenHelp" data-i18n="helpBtn">🤝 تضامن / طاكسي</button>
+            </div>
         </div>
     </div>
 
     <!-- نافذة مخطط الرحلات الذكي + بطاقة إرتياح -->
     <div class="modal" id="guideModal">
         <div class="modal-card">
-            <h2>🧭 مخطط الرحلات الذكي (عربي / Français)</h2>
+            <h2 data-i18n="plannerTitle">🧭 مخطط الرحلات الذكي (عربي / Français / EN)</h2>
             <div class="planner-box">
                 <div class="planner-row">
-                    <input type="text" id="fromInput" list="stopsDatalist" placeholder="منين راك خارج؟ (Départ: تامسنا، Agdal...)">
+                    <input type="text" id="fromInput" list="stopsDatalist" placeholder="منين راك خارج؟ (Départ / From...)">
                     <button class="mini-action-btn" id="btnUseMyPos" title="استعمل موقعي الحالي">📍</button>
                 </div>
                 <div class="planner-row">
-                    <input type="text" id="toInput" list="stopsDatalist" placeholder="فين باغي تمشي؟ (Arrivée: العرفان، Bab El Had...)">
+                    <input type="text" id="toInput" list="stopsDatalist" placeholder="فين باغي تمشي؟ (Arrivée / To...)">
                     <button class="mini-action-btn" id="btnSwapTrip" title="اقلب الانطلاق والوجهة">⇅</button>
                 </div>
                 <datalist id="stopsDatalist"></datalist>
@@ -98,7 +144,7 @@
                     <button type="button" class="chip-btn" data-fill="سلا الجديدة (Sala Al Jadida)">سلا الجديدة</button>
                 </div>
 
-                <button class="btn-main" id="btnPlanTrip" style="width:100%; margin-bottom:8px;">لقى ليا أحسن مسار 🔍</button>
+                <button class="btn-main" id="btnPlanTrip" style="width:100%; margin-bottom:8px;" data-i18n="findRoute">لقى ليا أحسن مسار 🔍</button>
                 <div id="plannerResult" class="planner-result"></div>
             </div>
 
@@ -117,14 +163,14 @@
                 <button class="dest-item" data-goto="24U">🏛️ جامعة محمد الخامس سلا ⇄ باب شالة (خط 24U - 5,5 د)</button>
                 <button class="dest-item" data-goto="201">💻 تكنوبوليس ⇄ زردال (خط 201 - 5,5 د)</button>
             </div>
-            <button class="close-modal">إغلاق</button>
+            <button class="close-modal" data-i18n="close">إغلاق</button>
         </div>
     </div>
 
     <!-- نافذة التضامن، تقاسم الطاكسي، والمفقودات الحية -->
     <div class="modal" id="helpModal">
         <div class="modal-card">
-            <h2>🤝 ركن التضامن، تقاسم الطريق والمفقودات</h2>
+            <h2 data-i18n="helpTitle">🤝 ركن التضامن، تقاسم الطريق والمفقودات</h2>
             <div class="quick-help-grid">
                 <button class="q-help-btn" data-prefix="🚕 تقاسم طاكسي: ">🚕 تقاسم طاكسي</button>
                 <button class="q-help-btn" data-prefix="🎒 مفقودات: ">🎒 نسيت أمانة</button>
@@ -136,7 +182,7 @@
             <button class="btn-main" id="btnPublishHelp" style="width:100%; margin-bottom:10px;">نشر النداء للجميع 📢</button>
             <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:6px;">📋 آخر نداءات الركاب (تحديث حي):</div>
             <div class="help-feed" id="helpFeed">جاري تحميل النداءات...</div>
-            <button class="close-modal">إغلاق</button>
+            <button class="close-modal" data-i18n="close">إغلاق</button>
         </div>
     </div>
 
@@ -149,7 +195,7 @@
             </p>
             <select id="calStopSelect" class="cal-select"></select>
             <button class="btn-main" id="btnSaveCalibrate" style="width:100%; margin-bottom:6px;">📍 ثبت موقعي الحالي كإحداثيات المحطة (+20 نقطة)</button>
-            <button class="close-modal">إلغاء</button>
+            <button class="close-modal" data-i18n="cancel">إلغاء</button>
         </div>
     </div>
 
@@ -185,7 +231,7 @@
             <p style="font-size:10.5px; color:#64748b; text-align:center; margin-top:6px; line-height:1.4;">
                 تطبيق "طوبيسي" مبادرة مجتمعية مستقلة لتسهيل التنقل في الرباط، سلا، تمارة وتامسنا، ولا يتبع رسمياً لشركة ALSA أو شركة الطرامواي.
             </p>
-            <button class="close-modal">إغلاق</button>
+            <button class="close-modal" data-i18n="close">إغلاق</button>
         </div>
     </div>
 
@@ -193,7 +239,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=14"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
