@@ -53,44 +53,124 @@ html, body {
 }
 
 /* =========================================================
-   تأثير احترافي موحّد على كاع الأزرار (Press + Glow Effect)
+   تأثير الهوفر (Hover) والتكبير وتغيير اللون على جميع الأزرار والأيقونات
    ========================================================= */
 button,
-.contact-link {
+.contact-link,
+.stop-tag,
+.drawer-item,
+.map-type-opt,
+.dest-item,
+.chip-btn,
+.q-help-btn,
+.lang-btn,
+.crowd-btn,
+.line-btn,
+.fav-btn,
+.reverse-btn,
+.mini-action-btn,
+.fab-menu,
+.map-fab,
+.drawer-close,
+.close-modal,
+.calibrate-btn,
+.btn-main,
+.btn-help {
     position: relative;
     overflow: hidden;
-    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 0.18s ease,
-                filter 0.18s ease,
-                background-color 0.18s ease;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.2s ease,
+                background-color 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease;
     user-select: none;
 }
 
-button::after,
-.contact-link::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 10%, transparent 10.5%);
-    background-position: center;
-    background-repeat: no-repeat;
-    transform: scale(10);
-    opacity: 0;
-    transition: transform 0.45s ease, opacity 0.6s ease;
-    pointer-events: none;
-}
-
-button:active::after,
-.contact-link:active::after {
-    transform: scale(0);
-    opacity: 0.4;
-    transition: 0s;
+button:hover,
+.contact-link:hover,
+.stop-tag:hover,
+.drawer-item:hover,
+.map-type-opt:hover,
+.dest-item:hover,
+.chip-btn:hover,
+.q-help-btn:hover,
+.lang-btn:hover,
+.crowd-btn:hover,
+.line-btn:hover,
+.fav-btn:hover,
+.reverse-btn:hover,
+.mini-action-btn:hover,
+.fab-menu:hover,
+.map-fab:hover,
+.drawer-close:hover,
+.close-modal:hover,
+.calibrate-btn:hover,
+.btn-main:hover,
+.btn-help:hover {
+    transform: scale(1.06);
+    background-color: var(--primary) !important;
+    color: #ffffff !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 5px 14px rgba(2, 132, 199, 0.32);
+    z-index: 2;
 }
 
 button:active,
-.contact-link:active {
-    transform: scale(0.94);
-    filter: brightness(0.93);
+.contact-link:active,
+.stop-tag:active,
+.drawer-item:active,
+.map-type-opt:active,
+.dest-item:active,
+.chip-btn:active,
+.q-help-btn:active {
+    transform: scale(1.12);
+    background-color: var(--primary-dark) !important;
+    color: #ffffff !important;
+    border-color: var(--primary-dark) !important;
+    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45);
+}
+
+.fab-menu:hover,
+.map-fab:hover,
+.fav-btn:hover,
+.reverse-btn:hover,
+.mini-action-btn:hover,
+.drawer-close:hover {
+    transform: scale(1.12) !important;
+}
+
+.fab-menu:active,
+.map-fab:active,
+.fav-btn:active,
+.reverse-btn:active,
+.mini-action-btn:active,
+.drawer-close:active {
+    transform: scale(1.2) !important;
+}
+
+.drawer-item:hover {
+    transform: scale(1.03) translateX(-3px);
+}
+
+html[dir="ltr"] .drawer-item:hover {
+    transform: scale(1.03) translateX(3px);
+}
+
+.crowd-btn.green:hover, .crowd-btn.selected.green { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+.crowd-btn.yellow:hover, .crowd-btn.selected.yellow { background: #eab308 !important; color: #fff !important; border-color: #eab308 !important; }
+.crowd-btn.red:hover, .crowd-btn.selected.red { background: #dc2626 !important; color: #fff !important; border-color: #dc2626 !important; }
+.crowd-btn.blue:hover, .crowd-btn.selected.blue { background: #0284c7 !important; color: #fff !important; border-color: #0284c7 !important; }
+
+.wa-link:hover {
+    background: #15803d !important;
+    border-color: #15803d !important;
+}
+
+#btnSignOut:hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    padding: 2px 6px !important;
+    border-radius: 6px;
 }
 
 /* =========================================================
@@ -194,7 +274,7 @@ body.dark #map .leaflet-tile-pane {
     display: flex;
     gap: 7px;
     overflow-x: auto;
-    padding: 4px 12px 8px;
+    padding: 8px 12px 12px;
     scrollbar-width: none;
 }
 
@@ -298,8 +378,7 @@ html[dir="rtl"] .map-type-popover {
     cursor: pointer;
 }
 
-.map-type-opt.active,
-.map-type-opt:hover {
+.map-type-opt.active {
     background: rgba(2, 132, 199, 0.14);
     color: var(--primary);
 }
@@ -438,7 +517,7 @@ body.dark .points-pill {
 .drawer-menu {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
 }
 
 .drawer-item {
@@ -624,7 +703,7 @@ body.dark .points-pill {
     display: flex;
     gap: 6px;
     overflow-x: auto;
-    padding-bottom: 8px;
+    padding: 6px 2px 10px;
     scrollbar-width: none;
 }
 
@@ -642,11 +721,6 @@ body.dark .points-pill {
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    transition: transform 0.14s ease, background-color 0.15s ease;
-}
-
-.stop-tag:active {
-    transform: scale(0.93);
 }
 
 .stop-tag.alarm-set {
@@ -672,11 +746,6 @@ body.dark .points-pill {
     font-weight: 700;
     cursor: pointer;
 }
-
-.crowd-btn.selected.green { background: #16a34a; color: #fff; border-color: #16a34a; }
-.crowd-btn.selected.yellow { background: #eab308; color: #fff; border-color: #eab308; }
-.crowd-btn.selected.red { background: #dc2626; color: #fff; border-color: #dc2626; }
-.crowd-btn.selected.blue { background: #0284c7; color: #fff; border-color: #0284c7; }
 
 .live-alert-box {
     background: var(--bg);
@@ -724,7 +793,7 @@ body.dark .points-pill {
 }
 
 /* =========================================================
-   8. النوافذ المنبثقة (Modals) + رسالة الترحيب وحركة اليد
+   8. النوافذ المنبثقة (Modals) + تنسيق الرسوم المتحرك Lottie
    ========================================================= */
 .modal {
     position: fixed;
@@ -759,33 +828,13 @@ body.dark .points-pill {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin-bottom: 10px;
+    margin: 0 auto 6px;
+    min-height: 190px;
 }
 
-.wave-emoji {
-    font-size: 46px;
-    display: inline-block;
-    animation: waveHand 1.6s infinite;
-    transform-origin: 70% 70%;
-}
-
-@keyframes waveHand {
-    0%, 100% { transform: rotate(0deg); }
-    20% { transform: rotate(18deg); }
-    40% { transform: rotate(-12deg); }
-    60% { transform: rotate(18deg); }
-    80% { transform: rotate(-6deg); }
-}
-
-.hello-bubble {
-    background: var(--primary);
-    color: #ffffff;
-    padding: 5px 12px;
-    border-radius: 14px;
-    font-size: 14px;
-    font-weight: 800;
-    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.3);
+.welcome-hero dotlottie-player {
+    display: block;
+    margin: 0 auto;
 }
 
 .planner-box {
