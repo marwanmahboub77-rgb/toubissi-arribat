@@ -21,8 +21,12 @@ if (!myUserId) {
     localStorage.setItem('toubissi_uid', myUserId);
 }
 
-// نظام الترحيب وقفل السيت قبل الدخول (Auth Gate)
+// نظام الترحيب، الموافقة على الشروط، وقفل السيت قبل الدخول (Auth Gate)
+const TERMS_VERSION = '2026-12-v1';
 const welcomeModal = document.getElementById('welcomeModal');
+const termsModal = document.getElementById('termsModal');
+const termsCheckbox = document.getElementById('acceptTermsCheckbox');
+const btnOpenTermsModal = document.getElementById('btnOpenTermsModal');
 const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
 const btnWelcomeGoogle = document.getElementById('btnWelcomeGoogle');
 const btnWelcomeGuest = document.getElementById('btnWelcomeGuest');
@@ -30,6 +34,18 @@ const userProfileCard = document.getElementById('userProfileCard');
 const userAvatar = document.getElementById('userAvatar');
 const userNameEl = document.getElementById('userName');
 const btnSignOut = document.getElementById('btnSignOut');
+
+let authResolved = false;
+
+function hasAcceptedTerms() {
+    return localStorage.getItem('toubissi_terms_accepted') === TERMS_VERSION;
+}
+
+function syncTermsGate() {
+    const accepted = hasAcceptedTerms() || Boolean(termsCheckbox && termsCheckbox.checked);
+    if (termsCheckbox) termsCheckbox.checked = accepted;
+    if (btnWelcomeGoogle) btnWelcomeGoogle.disabled = !accepted;
+}
 
 function setAuthGate(locked) {
     document.body.classList.toggle('auth-locked', locked);
@@ -39,7 +55,33 @@ function setAuthGate(locked) {
     }
 }
 
+if (termsCheckbox) {
+    termsCheckbox.addEventListener('change', () => {
+        if (termsCheckbox.checked) {
+            localStorage.setItem('toubissi_terms_accepted', TERMS_VERSION);
+        } else {
+            localStorage.removeItem('toubissi_terms_accepted');
+        }
+        syncTermsGate();
+    });
+}
+
+if (btnOpenTermsModal && termsModal) {
+    btnOpenTermsModal.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        termsModal.style.display = 'flex';
+    });
+}
+
 function handleGoogleLogin() {
+    if (!hasAcceptedTerms() && !(termsCheckbox && termsCheckbox.checked)) {
+        alert('عافاك وافق أولاً على شروط الاستخدام وسياسة الخصوصية.');
+        return;
+    }
+    localStorage.setItem('toubissi_terms_accepted', TERMS_VERSION);
+    syncTermsGate();
+
     auth.signInWithPopup(googleProvider).then((result) => {
         if (result.user) {
             localStorage.setItem('toubissi_welcomed', '1');
@@ -53,13 +95,21 @@ function handleGoogleLogin() {
 
 if (btnGoogleSignIn) btnGoogleSignIn.addEventListener('click', handleGoogleLogin);
 if (btnWelcomeGoogle) btnWelcomeGoogle.addEventListener('click', handleGoogleLogin);
+
 if (btnWelcomeGuest) {
     btnWelcomeGuest.addEventListener('click', () => {
+        if (!hasAcceptedTerms() && !(termsCheckbox && termsCheckbox.checked)) {
+            alert('عافاك وافق أولاً على شروط الاستخدام وسياسة الخصوصية.');
+            return;
+        }
+        localStorage.setItem('toubissi_terms_accepted', TERMS_VERSION);
         localStorage.setItem('toubissi_welcomed', '1');
+        syncTermsGate();
         auth.signInAnonymously().catch(() => {});
         setAuthGate(false);
     });
 }
+
 if (btnSignOut) {
     btnSignOut.addEventListener('click', () => {
         auth.signOut().then(() => {
@@ -70,7 +120,11 @@ if (btnSignOut) {
 }
 
 auth.onAuthStateChanged((user) => {
-    if (user && !user.isAnonymous) {
+    authResolved = true;
+    syncTermsGate();
+    const accepted = hasAcceptedTerms();
+
+    if (user && !user.isAnonymous && accepted) {
         myUserId = user.uid;
         localStorage.setItem('toubissi_uid', myUserId);
         if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'none';
@@ -78,7 +132,7 @@ auth.onAuthStateChanged((user) => {
         if (userAvatar) userAvatar.src = user.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.displayName || 'U');
         if (userNameEl) userNameEl.innerText = `أهلاً ${user.displayName || 'مسافر'} 👋`;
         setAuthGate(false);
-    } else if (user && user.isAnonymous && localStorage.getItem('toubissi_welcomed') === '1') {
+    } else if (user && user.isAnonymous && accepted && localStorage.getItem('toubissi_welcomed') === '1') {
         myUserId = user.uid;
         localStorage.setItem('toubissi_uid', myUserId);
         if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'block';
@@ -90,6 +144,40 @@ auth.onAuthStateChanged((user) => {
         setAuthGate(true);
     }
 });
+
+// بانر تثبيت التطبيق (PWA Install Prompt)
+const installBanner = document.getElementById('installBanner');
+const btnInstallApp = document.getElementById('btnInstallApp');
+const btnDismissInstall = document.getElementById('btnDismissInstall');
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!localStorage.getItem('toubissi_install_dismissed') && installBanner) {
+        installBanner.style.display = 'flex';
+    }
+});
+
+if (btnInstallApp) {
+    btnInstallApp.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            if (installBanner) installBanner.style.display = 'none';
+        } else {
+            alert('فـ iPhone/Safari: ورك على زر المشاركة (⬆️) ثم اختار "Add to Home Screen".');
+        }
+    });
+}
+
+if (btnDismissInstall) {
+    btnDismissInstall.addEventListener('click', () => {
+        localStorage.setItem('toubissi_install_dismissed', '1');
+        if (installBanner) installBanner.style.display = 'none';
+    });
+}
 
 // نظام الترجمة الكامل (العربية / Français / English)
 const i18n = {
@@ -321,6 +409,10 @@ function applyLanguage(lang) {
 
     renderLineButtons(document.getElementById('lineSearch').value);
     selectLine(activeLine);
+
+    if (authResolved && document.body.classList.contains('auth-locked')) {
+        setAuthGate(true);
+    }
 }
 
 document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -1161,9 +1253,15 @@ document.getElementById('btnOpenHelp').addEventListener('click', () => document.
 const openHelpDrawer = document.getElementById('btnOpenHelpDrawer');
 if (openHelpDrawer) openHelpDrawer.addEventListener('click', () => { closeDrawer(); document.getElementById('helpModal').style.display = 'flex'; });
 document.getElementById('btnAbout').addEventListener('click', () => { closeDrawer(); document.getElementById('aboutModal').style.display = 'flex'; });
-document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', () => document.querySelectorAll('.modal').forEach(m => m.style.display = 'none')));
+document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', () => document.querySelectorAll('.modal').forEach(m => {
+    if (m.id === 'welcomeModal' && document.body.classList.contains('auth-locked')) return;
+    m.style.display = 'none';
+})));
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    document.querySelectorAll('.modal').forEach(m => {
+        if (m.id === 'welcomeModal' && document.body.classList.contains('auth-locked')) return;
+        m.style.display = 'none';
+    });
     isReversed = false;
     selectLine(b.dataset.goto);
 }));
@@ -1290,4 +1388,5 @@ darkBtn.addEventListener('click', () => {
 });
 
 // تشغيل التطبيق
+syncTermsGate();
 applyLanguage(currentLang);
