@@ -67,9 +67,20 @@ body.auth-locked .lines-bar,
 body.auth-locked .map-controls,
 body.auth-locked .bottom-sheet,
 body.auth-locked .side-drawer,
-body.auth-locked .drawer-overlay {
+body.auth-locked .drawer-overlay,
+body.auth-locked .install-banner {
     filter: blur(7px);
     pointer-events: none;
+}
+
+body.auth-locked .install-banner {
+    display: none !important;
+}
+
+#btnWelcomeGoogle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
 }
 
 /* =========================================================
@@ -106,7 +117,7 @@ button,
     user-select: none;
 }
 
-button:hover,
+button:hover:not(:disabled),
 .contact-link:hover,
 .stop-tag:hover,
 .drawer-item:hover,
@@ -125,7 +136,7 @@ button:hover,
 .drawer-close:hover,
 .close-modal:hover,
 .calibrate-btn:hover,
-.btn-main:hover,
+.btn-main:hover:not(:disabled),
 .btn-help:hover {
     transform: scale(1.04);
     background-color: var(--primary) !important;
@@ -135,7 +146,7 @@ button:hover,
     z-index: 2;
 }
 
-button:active,
+button:active:not(:disabled),
 .contact-link:active,
 .stop-tag:active,
 .drawer-item:active,
@@ -576,7 +587,7 @@ body.dark .points-pill {
 }
 
 /* =========================================================
-   6. وضع التوفير (Lite Mode Timeline)
+   6. وضع التوفير (Lite Mode Timeline) + بانر التثبيت
    ========================================================= */
 .lite-timeline {
     position: fixed;
@@ -604,6 +615,22 @@ body.dark .points-pill {
 .lite-step.bus-here {
     border-inline-start-color: var(--primary);
     background: rgba(2, 132, 199, 0.1);
+}
+
+.install-banner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 84px;
+    z-index: 1200;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 /* =========================================================
