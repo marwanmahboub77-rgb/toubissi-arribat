@@ -8,10 +8,10 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0284c7" id="themeMeta">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=16" />
+    <link rel="stylesheet" href="style.css?v=17" />
     <script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
 </head>
-<body class="mode-city">
+<body class="mode-city auth-locked">
 
     <!-- الخريطة شادة الشاشة كاملة -->
     <div id="map"></div>
@@ -133,8 +133,8 @@
         </div>
     </div>
 
-    <!-- نافذة الترحيب (Welcome Modal) بـ الرسوم المتحرك من LottieFiles -->
-    <div class="modal" id="welcomeModal">
+    <!-- واجهة الدخول والترحيب اللولة (Auth Gate) -->
+    <div class="modal gate-open" id="welcomeModal">
         <div class="modal-card" style="text-align:center;">
             <div class="welcome-hero" style="margin-bottom:4px;">
                 <dotlottie-player
@@ -148,7 +148,7 @@
             </div>
             <h2 style="text-align:center;" data-i18n="welcomeTitle">مرحباً بك في طوبيسي!</h2>
             <p style="font-size:13px; color:#475569; margin-bottom:14px; line-height:1.5;" data-i18n="welcomeDesc">
-                دليلك المباشر لتتبع حافلات ألزا والطرامواي في الرباط، سلا، تمارة وتامسنا مع حالة الازدحام والرادار الحي.
+                سجّل الدخول باش تفتح الخريطة وتتبع حافلات ألزا والطرامواي في الرباط، سلا، تمارة وتامسنا مباشرة.
             </p>
             <button type="button" class="btn-main" id="btnWelcomeGoogle" style="width:100%; margin-bottom:8px; background:#0284c7;" data-i18n="googleSignIn">
                 🔐 تسجيل الدخول بـ Google
@@ -280,11 +280,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=17"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
-        } 
+        }
     </script>
 </body>
 </html>
