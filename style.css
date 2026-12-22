@@ -56,9 +56,9 @@ html, body {
 #welcomeModal.gate-open {
     display: flex !important;
     z-index: 9999;
-    background: rgba(2, 6, 23, 0.78);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: radial-gradient(circle at top, rgba(14, 116, 144, 0.42), rgba(2, 6, 23, 0.9)) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 body.auth-locked #map,
@@ -426,7 +426,7 @@ html[dir="rtl"] .map-type-popover {
 }
 
 /* =========================================================
-   5. القائمة الجانبية (Side Drawer)
+   5. القائمة الجانبية (Side Drawer) — RTL & LTR
    ========================================================= */
 .drawer-overlay {
     position: fixed;
@@ -448,12 +448,13 @@ html[dir="rtl"] .map-type-popover {
     top: 0;
     bottom: 0;
     right: 0;
+    left: auto;
     width: min(82vw, 310px);
     background: var(--surface);
     color: var(--text);
     z-index: 2000;
     box-shadow: -6px 0 24px rgba(0, 0, 0, 0.2);
-    transform: translateX(100%);
+    transform: translateX(100%) !important;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
     flex-direction: column;
@@ -461,15 +462,19 @@ html[dir="rtl"] .map-type-popover {
     overflow-y: auto;
 }
 
+.side-drawer.open {
+    transform: translateX(0) !important;
+}
+
 html[dir="ltr"] .side-drawer {
     right: auto;
     left: 0;
     box-shadow: 6px 0 24px rgba(0, 0, 0, 0.2);
-    transform: translateX(-100%);
+    transform: translateX(-100%) !important;
 }
 
-.side-drawer.open {
-    transform: translateX(0);
+html[dir="ltr"] .side-drawer.open {
+    transform: translateX(0) !important;
 }
 
 .drawer-header {
@@ -1087,7 +1092,88 @@ body.dark .points-pill {
     cursor: pointer;
     margin-top: 6px;
 }
+
+/* =========================================================
+   9. ثيم واجهة الدخول الداكنة/السيان + نافذة الشروط فوقها
+   ========================================================= */
+.brand-hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #67e8f9;
+    background: rgba(8, 47, 73, 0.72);
+    border: 1px solid rgba(103, 232, 249, 0.38);
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+}
+
+#welcomeModal.gate-open .modal-card {
+    background: linear-gradient(180deg, #0d3b4c 0%, #091d2a 55%, #060e16 100%);
+    color: #f8fafc;
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 26px;
+    padding: 20px 18px 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#welcomeModal.gate-open .welcome-hero {
+    background: radial-gradient(circle at center, rgba(34, 211, 238, 0.28), rgba(14, 165, 233, 0.06) 58%, transparent 75%);
+    border-radius: 20px;
+    padding: 8px 0;
+    margin-bottom: 8px !important;
+}
+
+#welcomeModal.gate-open h2 {
+    font-size: 21px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 6px;
+}
+
+#welcomeModal.gate-open p {
+    color: #cbd5e1 !important;
+    font-size: 13px;
+}
+
+#welcomeModal.gate-open #btnWelcomeGoogle {
+    background: #172230 !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.35) !important;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+#welcomeModal.gate-open #btnWelcomeGoogle:hover:not(:disabled) {
+    background: #1e3a4c !important;
+    border-color: #38bdf8 !important;
+}
+
+#welcomeModal.gate-open .terms-consent {
+    background: rgba(9, 24, 36, 0.78);
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 14px;
+    padding: 10px 12px;
+}
+
+#welcomeModal.gate-open #btnOpenTermsModal {
+    color: #38bdf8 !important;
+}
+
+#welcomeModal.gate-open #btnWelcomeGuest {
+    background: linear-gradient(135deg, #14b8a6 0%, #0284c7 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 14px;
+    font-weight: 800;
+    box-shadow: 0 10px 24px rgba(2, 132, 199, 0.4);
+}
+
 #termsModal {
     z-index: 10005 !important;
-    background: rgba(2, 6, 23, 0.85) !important;
+    background: rgba(2, 6, 23, 0.88) !important;
 }
