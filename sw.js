@@ -1,9 +1,9 @@
-const CACHE_NAME = 'toubissi-v18';
+const CACHE_NAME = 'toubissi-v19';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
-    './style.css?v=18',
-    './app.js?v=18',
+    './style.css?v=19',
+    './app.js?v=19',
     './manifest.json'
 ];
 
@@ -17,7 +17,7 @@ self.addEventListener('install', (event) => {
     );
 });
 
-// مسح الكاش القديم (v17 واللي قبلو) أوتوماتيكياً
+// مسح الكاش القديم أوتوماتيكياً وتفعيل النسخة الجديدة
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
