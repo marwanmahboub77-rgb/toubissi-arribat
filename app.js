@@ -29,7 +29,7 @@ firebase.auth().onAuthStateChanged((user) => {
     }
 });
 
-// نظام الترجمة (العربية / Français / English)
+// نظام الترجمة الكامل (العربية / Français / English)
 const i18n = {
     ar: {
         brand: 'طوبيسي',
@@ -55,10 +55,36 @@ const i18n = {
         helpBtn: '🤝 تضامن / طاكسي',
         plannerTitle: '🧭 مخطط الرحلات الذكي (عربي / Français / EN)',
         findRoute: 'لقى ليا أحسن مسار 🔍',
+        irtiyahInfo: '💳 <b>بطاقة الاشتراك إرتياح (Irtiyah):</b> للطلبة والتلاميذ بـ 150 درهم/الشهر (الوكالات: باب الأحد، حي الرياض، سلا المدينة، تمارة).',
+        quickLinesTitle: '📌 خطوط سريعة (طوبيسات + طرام):',
         helpTitle: '🤝 ركن التضامن، تقاسم الطريق والمفقودات',
+        qTaxi: '🚕 تقاسم طاكسي',
+        qLost: '🎒 نسيت أمانة',
+        qAsk: '❓ سؤال طريق',
+        qBreak: '🚨 طوبيس عطلان',
+        publishHelp: 'نشر النداء للجميع 📢',
+        recentHelpTitle: '📋 آخر نداءات الركاب (تحديث حي):',
+        calTitle: '🎯 تصحيح موقع محطة من أرض الواقع',
+        calDesc: 'إلى كنتي واقف دابا تحت البلاكة ديال شي محطة فـ <b>الخط <span id="calLineLabel">301</span></b>، اختارها وورك باش نثبتو موقعها الحقيقي بالمتر عند كاع المستخدمين:',
+        calSaveBtn: '📍 ثبت موقعي الحالي كإحداثيات المحطة (+20 نقطة)',
+        aboutTitle: 'ℹ️ حول تطبيق "طوبيسي"',
+        devBadge: '👨‍💻 تصميم وتطوير',
+        devDesc: 'مطور تطبيقات الويب والموبايل — الرباط / تامسنا، المغرب 🇲🇦',
+        contactTitle: '📞 خدمة المستخدمين والتواصل المباشر:',
+        waLink: '💬 تواصل عبر واتساب: 0634-442006',
+        mailLink: '✉️ البريد الإلكتروني: marwanmahboub77@gmail.com',
+        shareAppBtn: '📲 شارك رابط التطبيق مع صحابك',
+        fbTitle: '💡 عندك اقتراح أو خط ناقص؟ صيفطو للمبرمج:',
+        sendFbBtn: 'إرسال للمطور 📩',
+        disclaimer: 'تطبيق "طوبيسي" مبادرة مجتمعية مستقلة لتسهيل التنقل في الرباط، سلا، تمارة وتامسنا، ولا يتبع رسمياً لشركة ALSA أو شركة الطرامواي.',
         close: 'إغلاق',
         cancel: 'إلغاء',
         searchPh: '🔍 قلب برقم الخط (301، 6، T1...) أو الحي...',
+        fromPh: 'منين راك خارج؟ (Départ / From...)',
+        toPh: 'فين باغي تمشي؟ (Arrivée / To...)',
+        helpLinePh: 'رقم الخط (مثلاً: 301 أو 6 أو T1)',
+        helpMsgPh: 'كتب رسالتك (مثلاً: حنا 2 فـ تامسنا باغيين نكملو طاكسي لـ تمارة...)',
+        fbPh: 'كتب رسالتك أو ملاحظتك هنا...',
         ptsLabel: 'نقطة'
     },
     fr: {
@@ -85,10 +111,36 @@ const i18n = {
         helpBtn: '🤝 Entraide / Taxi',
         plannerTitle: '🧭 Planificateur d\'itinéraire',
         findRoute: 'Trouver le meilleur trajet 🔍',
+        irtiyahInfo: '💳 <b>Carte Irtiyah :</b> Abonnement étudiant à 150 DH/mois (Agences : Bab El Had, Hay Riad, Salé Ville, Témara).',
+        quickLinesTitle: '📌 Lignes rapides (Bus + Tram) :',
         helpTitle: '🤝 Entraide, Taxi & Objets perdus',
+        qTaxi: '🚕 Partager taxi',
+        qLost: '🎒 Objet perdu',
+        qAsk: '❓ Question trajet',
+        qBreak: '🚨 Bus en panne',
+        publishHelp: 'Publier le message 📢',
+        recentHelpTitle: '📋 Derniers messages des passagers :',
+        calTitle: '🎯 Corriger la position d\'un arrêt',
+        calDesc: 'Si vous êtes devant un arrêt de la <b>Ligne <span id="calLineLabel">301</span></b>, sélectionnez-le pour enregistrer sa vraie position GPS :',
+        calSaveBtn: '📍 Enregistrer ma position actuelle (+20 pts)',
+        aboutTitle: 'ℹ️ À propos de "Toubissi"',
+        devBadge: '👨‍💻 Conception & Développement',
+        devDesc: 'Développeur Web & Mobile — Rabat / Tamesna, Maroc 🇲🇦',
+        contactTitle: '📞 Support & Contact direct :',
+        waLink: '💬 WhatsApp : 0634-442006',
+        mailLink: '✉️ E-mail : marwanmahboub77@gmail.com',
+        shareAppBtn: '📲 Partager l\'application',
+        fbTitle: '💡 Une suggestion ou ligne manquante ?',
+        sendFbBtn: 'Envoyer au développeur 📩',
+        disclaimer: '"Toubissi" est une initiative communautaire indépendante pour faciliter le transport à Rabat, Salé, Témara et Tamesna. Non affilié à ALSA ou au Tramway.',
         close: 'Fermer',
         cancel: 'Annuler',
         searchPh: '🔍 Chercher une ligne (301, 6, T1...) ou quartier...',
+        fromPh: 'Départ (ex: Tamesna, Agdal...)',
+        toPh: 'Arrivée (ex: Bab El Had, Al Irfane...)',
+        helpLinePh: 'Numéro de ligne (ex: 301, 6, T1)',
+        helpMsgPh: 'Écrivez votre message (ex: 2 personnes pour partager un taxi...)',
+        fbPh: 'Écrivez votre message ou remarque ici...',
         ptsLabel: 'pts'
     },
     en: {
@@ -115,10 +167,36 @@ const i18n = {
         helpBtn: '🤝 Help / Taxi',
         plannerTitle: '🧭 Smart Trip Planner',
         findRoute: 'Find Best Route 🔍',
+        irtiyahInfo: '💳 <b>Irtiyah Card:</b> Student monthly pass for 150 DH (Agencies: Bab El Had, Hay Riad, Salé Ville, Témara).',
+        quickLinesTitle: '📌 Quick Lines (Bus + Tram):',
         helpTitle: '🤝 Community, Taxi & Lost Items',
+        qTaxi: '🚕 Share Taxi',
+        qLost: '🎒 Lost Item',
+        qAsk: '❓ Ask Route',
+        qBreak: '🚨 Bus Breakdown',
+        publishHelp: 'Publish Alert 📢',
+        recentHelpTitle: '📋 Recent Passenger Alerts:',
+        calTitle: '🎯 Fix Stop GPS Location',
+        calDesc: 'If you are standing at a stop on <b>Line <span id="calLineLabel">301</span></b>, select it to save its accurate GPS coordinates for everyone:',
+        calSaveBtn: '📍 Save my current GPS as this stop (+20 pts)',
+        aboutTitle: 'ℹ️ About "Toubissi"',
+        devBadge: '👨‍💻 Design & Development',
+        devDesc: 'Web & Mobile App Developer — Rabat / Tamesna, Morocco 🇲🇦',
+        contactTitle: '📞 Support & Direct Contact:',
+        waLink: '💬 WhatsApp: 0634-442006',
+        mailLink: '✉️ Email: marwanmahboub77@gmail.com',
+        shareAppBtn: '📲 Share App Link',
+        fbTitle: '💡 Have a suggestion or missing line?',
+        sendFbBtn: 'Send to Developer 📩',
+        disclaimer: '"Toubissi" is an independent community initiative for Rabat, Salé, Témara, and Tamesna transit, not officially affiliated with ALSA or Tramway.',
         close: 'Close',
         cancel: 'Cancel',
         searchPh: '🔍 Search line (301, 6, T1...) or area...',
+        fromPh: 'Departure (e.g. Tamesna, Agdal...)',
+        toPh: 'Arrival (e.g. Bab El Had, Al Irfane...)',
+        helpLinePh: 'Line number (e.g. 301, 6, T1)',
+        helpMsgPh: 'Write your message (e.g. looking to share a taxi...)',
+        fbPh: 'Write your feedback or suggestion here...',
         ptsLabel: 'pts'
     }
 };
@@ -136,15 +214,27 @@ function applyLanguage(lang) {
         b.classList.toggle('active', b.dataset.lang === lang);
     });
 
+    const htmlKeys = ['alarmHint', 'irtiyahInfo', 'calDesc'];
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.dataset.i18n;
         if (dict[key]) {
-            if (key === 'alarmHint') el.innerHTML = dict[key];
+            if (htmlKeys.includes(key)) el.innerHTML = dict[key];
             else el.innerText = dict[key];
         }
     });
 
     document.getElementById('lineSearch').placeholder = dict.searchPh;
+    const fromEl = document.getElementById('fromInput');
+    const toEl = document.getElementById('toInput');
+    const helpLineEl = document.getElementById('helpLineInput');
+    const helpMsgEl = document.getElementById('helpMsgInput');
+    const fbEl = document.getElementById('feedbackInput');
+    if (fromEl) fromEl.placeholder = dict.fromPh;
+    if (toEl) toEl.placeholder = dict.toPh;
+    if (helpLineEl) helpLineEl.placeholder = dict.helpLinePh;
+    if (helpMsgEl) helpMsgEl.placeholder = dict.helpMsgPh;
+    if (fbEl) fbEl.placeholder = dict.fbPh;
+
     const shareBtn = document.getElementById('shareBtn');
     shareBtn.innerText = sharing ? dict.stopShareBtn : dict.shareBtn;
     updateRankBadge();
@@ -196,15 +286,15 @@ function addPoints(pts) {
 
 // 2. إعداد الخريطة مقيدة في جهة الرباط - سلا - تمارة - تامسنا فقط + 3 طبقات
 const rabatBounds = L.latLngBounds(
-    [33.74, -7.12], // جنوب غرب (تحت الصخيرات وتامسنا)
-    [34.18, -6.62]  // شمال شرق (فوق بوقنادل وسلا الجديدة)
+    [33.74, -7.12],
+    [34.18, -6.62]
 );
 
 const map = L.map('map', {
     zoomControl: false,
     maxBounds: rabatBounds,
-    maxBoundsViscosity: 1.0, // كيمنع الخروج على الحدود
-    minZoom: 10,             // ما كيخليش بنادم يبعد يشوف العالم كامل
+    maxBoundsViscosity: 1.0,
+    minZoom: 10,
     maxZoom: 19
 }).setView([33.9650, -6.8650], 11);
 
@@ -267,7 +357,7 @@ document.getElementById('btnMyLocation').addEventListener('click', () => {
         if (userMarker) map.removeLayer(userMarker);
         userMarker = L.circleMarker([uLat, uLng], {
             radius: 9, color: '#ffffff', weight: 3, fillColor: '#0284c7', fillOpacity: 1
-        }).addTo(map).bindPopup('📍 موقعك الحالي').openPopup();
+        }).addTo(map).bindPopup('📍').openPopup();
         map.setView([uLat, uLng], 15);
     }, () => alert('عافاك فعل GPS فالتليفون باش نحددو موقعك!'));
 });
@@ -863,7 +953,8 @@ function selectLine(code) {
 // تصحيح محطة
 document.getElementById('btnCalibrateStop').addEventListener('click', () => {
     const info = allAlsaLines[activeLine];
-    document.getElementById('calLineLabel').innerText = activeLine;
+    const lbl = document.getElementById('calLineLabel');
+    if (lbl) lbl.innerText = activeLine;
     document.getElementById('calStopSelect').innerHTML = info.stops.map((s, idx) => `<option value="${idx}">${idx + 1}. ${s.n} (${s.fr})</option>`).join('');
     document.getElementById('calibrateModal').style.display = 'flex';
 });
