@@ -1,4 +1,4 @@
-// 1. إعدادات الربط الحي مع Firebase Realtime Database + التسجيل الخفي المحمي
+// 1. إعدادات الربط الحي مع Firebase Realtime Database + Google Auth + Anonymous
 const firebaseConfig = {
     apiKey: "AIzaSyBglh4HhLKI2Xg0tfo5YaTdEDk8EWLXFtQ",
     authDomain: "toubisiarribat.firebaseapp.com",
@@ -12,6 +12,8 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+const auth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
 
 let myUserId = localStorage.getItem('toubissi_uid');
 if (!myUserId) {
@@ -19,20 +21,80 @@ if (!myUserId) {
     localStorage.setItem('toubissi_uid', myUserId);
 }
 
-firebase.auth().signInAnonymously().catch((err) => {
-    console.warn("Auth warning:", err.message);
-});
-firebase.auth().onAuthStateChanged((user) => {
+// نظام الترحيب وتسجيل الدخول بـ Google
+const welcomeModal = document.getElementById('welcomeModal');
+const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
+const btnWelcomeGoogle = document.getElementById('btnWelcomeGoogle');
+const btnWelcomeGuest = document.getElementById('btnWelcomeGuest');
+const userProfileCard = document.getElementById('userProfileCard');
+const userAvatar = document.getElementById('userAvatar');
+const userNameEl = document.getElementById('userName');
+const btnSignOut = document.getElementById('btnSignOut');
+
+function handleGoogleLogin() {
+    auth.signInWithPopup(googleProvider).then((result) => {
+        if (result.user) {
+            localStorage.setItem('toubissi_welcomed', '1');
+            if (welcomeModal) welcomeModal.style.display = 'none';
+        }
+    }).catch((err) => {
+        console.warn("Google Sign-In error:", err.message);
+        alert("تعذّر تسجيل الدخول بـ Google: تأكد من النوافذ المنبثقة أو جرب مرة أخرى.");
+    });
+}
+
+if (btnGoogleSignIn) btnGoogleSignIn.addEventListener('click', handleGoogleLogin);
+if (btnWelcomeGoogle) btnWelcomeGoogle.addEventListener('click', handleGoogleLogin);
+if (btnWelcomeGuest) {
+    btnWelcomeGuest.addEventListener('click', () => {
+        localStorage.setItem('toubissi_welcomed', '1');
+        if (welcomeModal) welcomeModal.style.display = 'none';
+    });
+}
+if (btnSignOut) {
+    btnSignOut.addEventListener('click', () => {
+        auth.signOut().then(() => {
+            auth.signInAnonymously().catch(() => {});
+        });
+    });
+}
+
+auth.onAuthStateChanged((user) => {
     if (user) {
         myUserId = user.uid;
         localStorage.setItem('toubissi_uid', myUserId);
+        if (!user.isAnonymous) {
+            if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'none';
+            if (userProfileCard) userProfileCard.style.display = 'flex';
+            if (userAvatar) userAvatar.src = user.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.displayName || 'U');
+            if (userNameEl) userNameEl.innerText = `أهلاً ${user.displayName || 'مسافر'} 👋`;
+            if (welcomeModal) welcomeModal.style.display = 'none';
+        } else {
+            if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'block';
+            if (userProfileCard) userProfileCard.style.display = 'none';
+        }
+    } else {
+        auth.signInAnonymously().catch((err) => console.warn("Auth warning:", err.message));
+        if (btnGoogleSignIn) btnGoogleSignIn.style.display = 'block';
+        if (userProfileCard) userProfileCard.style.display = 'none';
     }
 });
+
+// إظهار نافذة الترحيب أول مرة فقط
+if (!localStorage.getItem('toubissi_welcomed') && welcomeModal) {
+    welcomeModal.style.display = 'flex';
+}
 
 // نظام الترجمة الكامل (العربية / Français / English)
 const i18n = {
     ar: {
         brand: 'طوبيسي',
+        helloBubble: 'هيلوو!',
+        welcomeTitle: 'مرحباً بك في طوبيسي!',
+        welcomeDesc: 'دليلك المباشر لتتبع حافلات ألزا والطرامواي في الرباط، سلا، تمارة وتامسنا مع حالة الازدحام والرادار الحي.',
+        welcomeGuest: 'ابدأ التصفح كزائر 🚀',
+        googleSignIn: '🔐 تسجيل الدخول بـ Google',
+        signOut: 'تسجيل الخروج',
         radar: '👁️ الرادار (كاع الطوبيسات الحية)',
         nearMe: '📍 أقرب خطوط ليا دابا',
         guide: '🧭 فين نمشي؟ (مخطط الرحلات)',
@@ -89,6 +151,12 @@ const i18n = {
     },
     fr: {
         brand: 'Toubissi',
+        helloBubble: 'Salut !',
+        welcomeTitle: 'Bienvenue sur Toubissi !',
+        welcomeDesc: 'Votre guide en direct pour suivre les bus ALSA et le Tramway à Rabat, Salé, Témara et Tamesna.',
+        welcomeGuest: 'Continuer en tant qu\'invité 🚀',
+        googleSignIn: '🔐 Connexion avec Google',
+        signOut: 'Déconnexion',
         radar: '👁️ Radar (Tous les bus en direct)',
         nearMe: '📍 Lignes les plus proches',
         guide: '🧭 Où aller ? (Itinéraire)',
@@ -145,6 +213,12 @@ const i18n = {
     },
     en: {
         brand: 'Toubissi',
+        helloBubble: 'Hello!',
+        welcomeTitle: 'Welcome to Toubissi!',
+        welcomeDesc: 'Your live guide to track ALSA buses and Tramway across Rabat, Salé, Témara, and Tamesna.',
+        welcomeGuest: 'Continue as Guest 🚀',
+        googleSignIn: '🔐 Sign in with Google',
+        signOut: 'Sign Out',
         radar: '👁️ Live Radar (All Active Buses)',
         nearMe: '📍 Nearest Lines',
         guide: '🧭 Where to go? (Trip Planner)',
