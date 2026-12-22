@@ -52,6 +52,26 @@ html, body {
     color: var(--text);
 }
 
+/* شاشة دخول إلزامية قبل السيت */
+#welcomeModal.gate-open {
+    display: flex !important;
+    z-index: 9999;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+body.auth-locked #map,
+body.auth-locked .floating-top,
+body.auth-locked .lines-bar,
+body.auth-locked .map-controls,
+body.auth-locked .bottom-sheet,
+body.auth-locked .side-drawer,
+body.auth-locked .drawer-overlay {
+    filter: blur(7px);
+    pointer-events: none;
+}
+
 /* =========================================================
    تأثير الهوفر (Hover) والتكبير وتغيير اللون على جميع الأزرار والأيقونات
    ========================================================= */
@@ -107,7 +127,7 @@ button:hover,
 .calibrate-btn:hover,
 .btn-main:hover,
 .btn-help:hover {
-    transform: scale(1.06);
+    transform: scale(1.04);
     background-color: var(--primary) !important;
     color: #ffffff !important;
     border-color: var(--primary) !important;
@@ -123,7 +143,7 @@ button:active,
 .dest-item:active,
 .chip-btn:active,
 .q-help-btn:active {
-    transform: scale(1.12);
+    transform: scale(1.08);
     background-color: var(--primary-dark) !important;
     color: #ffffff !important;
     border-color: var(--primary-dark) !important;
@@ -267,15 +287,22 @@ body.dark #map .leaflet-tile-pane {
 
 .lines-bar.floating-lines {
     position: fixed;
-    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 54px);
     left: 0;
     right: 0;
     z-index: 999;
     display: flex;
-    gap: 7px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
     overflow-x: auto;
-    padding: 8px 12px 12px;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    padding: 6px 14px 12px 44px;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 96%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 96%, transparent 100%);
 }
 
 .lines-bar.floating-lines::-webkit-scrollbar {
@@ -283,16 +310,20 @@ body.dark #map .leaflet-tile-pane {
 }
 
 .line-btn {
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    min-width: max-content;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    padding: 7px 13px;
+    padding: 8px 15px;
     border-radius: 999px;
     font-size: 12.5px;
     font-weight: 700;
     white-space: nowrap;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     cursor: pointer;
+    scroll-snap-align: start;
 }
 
 .line-btn.active {
@@ -549,7 +580,7 @@ body.dark .points-pill {
    ========================================================= */
 .lite-timeline {
     position: fixed;
-    top: calc(max(12px, env(safe-area-inset-top)) + 108px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 112px);
     left: 12px;
     right: 12px;
     bottom: 110px;
@@ -712,6 +743,7 @@ body.dark .points-pill {
 }
 
 .stop-tag {
+    flex: 0 0 auto;
     background: var(--bg);
     border: 1px solid var(--border);
     color: var(--text);
@@ -746,6 +778,11 @@ body.dark .points-pill {
     font-weight: 700;
     cursor: pointer;
 }
+
+.crowd-btn.selected.green { background: #16a34a; color: #fff; border-color: #16a34a; }
+.crowd-btn.selected.yellow { background: #eab308; color: #fff; border-color: #eab308; }
+.crowd-btn.selected.red { background: #dc2626; color: #fff; border-color: #dc2626; }
+.crowd-btn.selected.blue { background: #0284c7; color: #fff; border-color: #0284c7; }
 
 .live-alert-box {
     background: var(--bg);
